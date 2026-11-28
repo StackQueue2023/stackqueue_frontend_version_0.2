@@ -365,7 +365,7 @@ export default function AdminAnalyticsDashboard() {
 
           {/* Card 3: Institutional Batches & Colleges - Course Batches Light Blue */}
           <Link
-            to="/admin/batches"
+            to="/admin/analytics/college-training"
             className="group relative bg-white border-2 border-slate-200 hover:border-blue-400 rounded-3xl p-5 shadow-xs hover:shadow-md transition-all duration-300 flex flex-col justify-between overflow-hidden cursor-pointer"
           >
             <div className="space-y-3">

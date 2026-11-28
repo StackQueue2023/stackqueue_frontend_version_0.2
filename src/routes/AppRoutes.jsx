@@ -1,83 +1,105 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { Routes, Route, Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import Navbar from '../components/common/Navbar';
 import Sidebar from '../components/common/Sidebar';
 import Footer from '../components/common/Footer';
-
-// Public Pages
-import HomePage from '../pages/public/HomePage';
-import CoursesPage from '../pages/public/CoursesPage';
-import InternshipsPage from '../pages/public/InternshipsPage';
-import ProductsPage from '../pages/public/ProductsPage';
-import AboutUsPage from '../pages/public/AboutUsPage';
-import ContactUsPage from '../pages/public/ContactUsPage';
-import ForgotPasswordPage from '../pages/public/ForgotPasswordPage';
-import LoginPage from '../pages/auth/LoginPage';
-import NotFoundPage from '../pages/public/NotFoundPage';
-import UnauthorizedPage from '../pages/public/UnauthorizedPage';
-import ServerErrorPage from '../pages/public/ServerErrorPage';
-
-// Student Pages
-import StudentDashboard from '../pages/student/StudentDashboard';
-import CourseDetailsPage from '../pages/student/CourseDetailsPage';
-import DailyChallengePage from '../pages/student/DailyChallengePage';
-import LearningPathPage from '../pages/student/LearningPathPage';
-import LeaderboardPage from '../pages/student/LeaderboardPage';
-import AchievementsPage from '../pages/student/AchievementsPage';
-import ProgressPage from '../pages/student/ProgressPage';
-import ProjectsPage from '../pages/student/ProjectsPage';
-import AttendancePage from '../pages/student/AttendancePage';
-import StudentLeavePage from '../pages/student/StudentLeavePage';
-import StudentAnnouncementsPage from '../pages/student/StudentAnnouncementsPage';
-import StudentPaymentsPage from '../pages/student/StudentPaymentsPage';
-import TemporaryTrainingDashboard from '../pages/student/TemporaryTrainingDashboard';
-import TrainingPerformanceDashboard from '../pages/admin/TrainingPerformanceDashboard';
-import AdaptiveQuestionRunnerPage from '../pages/student/AdaptiveQuestionRunnerPage';
-import StudentInternshipDashboard from '../pages/student/StudentInternshipDashboard';
-
-// Tutor / Trainer Pages
-import TrainerDashboard from '../pages/trainer/TrainerDashboard';
-import AssignedStudentsPage from '../pages/trainer/AssignedStudentsPage';
-import DailyReportSubmitPage from '../pages/trainer/DailyReportSubmitPage';
-import TutorAttendancePage from '../pages/trainer/TutorAttendancePage';
-import TutorAnnouncementsPage from '../pages/trainer/TutorAnnouncementsPage';
-import TutorLearningProgressPage from '../pages/trainer/TutorLearningProgressPage';
-import TutorPaymentFollowupPage from '../pages/trainer/TutorPaymentFollowupPage';
-
-// Admin Pages
-import AdminDashboard from '../pages/admin/AdminDashboard';
-import AdminCommandCenterPage from '../pages/admin/AdminCommandCenterPage';
-import AdminCourseManagementPage from '../pages/admin/AdminCourseManagementPage';
-import AdminInternshipManagementPage from '../pages/admin/AdminInternshipManagementPage';
-import AdminProjectManagementPage from '../pages/admin/AdminProjectManagementPage';
-import AdminAnalyticsDashboard from '../pages/admin/analytics/AdminAnalyticsDashboard';
-import StudentFeeManagementAnalyticsPage from '../pages/admin/analytics/StudentFeeManagementAnalyticsPage';
-import CourseAnalyticsPage from '../pages/admin/analytics/CourseAnalyticsPage';
-import InternshipAnalyticsPage from '../pages/admin/analytics/InternshipAnalyticsPage';
-import ProductsAnalyticsPage from '../pages/admin/analytics/ProductsAnalyticsPage';
-import CollegeTrainingAnalyticsPage from '../pages/admin/analytics/CollegeTrainingAnalyticsPage';
-import CollegeProjectsAnalyticsPage from '../pages/admin/analytics/CollegeProjectsAnalyticsPage';
-import AdminInternshipPaymentAnalyticsPage from '../pages/admin/analytics/AdminInternshipPaymentAnalyticsPage';
-import BatchAndCollegePage from '../pages/admin/BatchAndCollegePage';
-import BadgeXPConfigPage from '../pages/admin/BadgeXPConfigPage';
-import UserManagementPage from '../pages/admin/UserManagementPage';
-import AdminLiveMonitorPage from '../pages/admin/AdminLiveMonitorPage';
-import AdminQuestionManagerPage from '../pages/admin/AdminQuestionManagerPage';
-import AdminInquiriesPage from '../pages/admin/AdminInquiriesPage';
-import AdminLmsManagementPage from '../pages/admin/AdminLmsManagementPage';
-import AdminDomainManagementPage from '../pages/admin/AdminDomainManagementPage';
-import TutorManagementPage from '../pages/admin/TutorManagementPage';
-import AdminAnnouncementPage from '../pages/admin/AdminAnnouncementPage';
-import AdminOffersPage from '../pages/admin/AdminOffersPage';
-import AdminErrorMonitoringPage from '../pages/admin/AdminErrorMonitoringPage';
 import ErrorBoundary from '../components/common/ErrorBoundary';
 
-// Interview & Game Pages
-import ProgrammingGamesPage from '../pages/interview-game/ProgrammingGamesPage';
-import QuestionWorkspacePage from '../pages/interview-game/QuestionWorkspacePage';
-import InterviewModePage from '../pages/interview-game/InterviewModePage';
-import InterviewProgressPage from '../pages/interview-game/InterviewProgressPage';
+// Eager critical entry pages
+import HomePage from '../pages/public/HomePage';
+import LoginPage from '../pages/auth/LoginPage';
+
+// Lazy-loaded Public Pages
+const CoursesPage = lazy(() => import('../pages/public/CoursesPage'));
+const InternshipsPage = lazy(() => import('../pages/public/InternshipsPage'));
+const ProductsPage = lazy(() => import('../pages/public/ProductsPage'));
+const AboutUsPage = lazy(() => import('../pages/public/AboutUsPage'));
+const ContactUsPage = lazy(() => import('../pages/public/ContactUsPage'));
+const ForgotPasswordPage = lazy(() => import('../pages/public/ForgotPasswordPage'));
+const NotFoundPage = lazy(() => import('../pages/public/NotFoundPage'));
+const UnauthorizedPage = lazy(() => import('../pages/public/UnauthorizedPage'));
+const ServerErrorPage = lazy(() => import('../pages/public/ServerErrorPage'));
+
+// Lazy-loaded Student Pages
+const StudentDashboard = lazy(() => import('../pages/student/StudentDashboard'));
+const CourseDetailsPage = lazy(() => import('../pages/student/CourseDetailsPage'));
+const DailyChallengePage = lazy(() => import('../pages/student/DailyChallengePage'));
+const LearningPathPage = lazy(() => import('../pages/student/LearningPathPage'));
+const LeaderboardPage = lazy(() => import('../pages/student/LeaderboardPage'));
+const AchievementsPage = lazy(() => import('../pages/student/AchievementsPage'));
+const ProgressPage = lazy(() => import('../pages/student/ProgressPage'));
+const ProjectsPage = lazy(() => import('../pages/student/ProjectsPage'));
+const AttendancePage = lazy(() => import('../pages/student/AttendancePage'));
+const StudentLeavePage = lazy(() => import('../pages/student/StudentLeavePage'));
+const StudentAnnouncementsPage = lazy(() => import('../pages/student/StudentAnnouncementsPage'));
+const StudentPaymentsPage = lazy(() => import('../pages/student/StudentPaymentsPage'));
+const TemporaryTrainingDashboard = lazy(() => import('../pages/student/TemporaryTrainingDashboard'));
+const TrainingPerformanceDashboard = lazy(() => import('../pages/admin/TrainingPerformanceDashboard'));
+const AdaptiveQuestionRunnerPage = lazy(() => import('../pages/student/AdaptiveQuestionRunnerPage'));
+const StudentInternshipDashboard = lazy(() => import('../pages/student/StudentInternshipDashboard'));
+const CreativeWorkspacePage = lazy(() => import('../pages/student/CreativeWorkspacePage'));
+
+// Lazy-loaded Tutor / Trainer Pages
+const TrainerDashboard = lazy(() => import('../pages/trainer/TrainerDashboard'));
+const AssignedStudentsPage = lazy(() => import('../pages/trainer/AssignedStudentsPage'));
+const DailyReportSubmitPage = lazy(() => import('../pages/trainer/DailyReportSubmitPage'));
+const TutorAttendancePage = lazy(() => import('../pages/trainer/TutorAttendancePage'));
+const TutorAnnouncementsPage = lazy(() => import('../pages/trainer/TutorAnnouncementsPage'));
+const TutorLearningProgressPage = lazy(() => import('../pages/trainer/TutorLearningProgressPage'));
+const TutorPaymentFollowupPage = lazy(() => import('../pages/trainer/TutorPaymentFollowupPage'));
+
+// Lazy-loaded Admin Pages
+const AdminDashboard = lazy(() => import('../pages/admin/AdminDashboard'));
+const AdminCommandCenterPage = lazy(() => import('../pages/admin/AdminCommandCenterPage'));
+const AdminCourseManagementPage = lazy(() => import('../pages/admin/AdminCourseManagementPage'));
+const AdminInternshipManagementPage = lazy(() => import('../pages/admin/AdminInternshipManagementPage'));
+const AdminProjectManagementPage = lazy(() => import('../pages/admin/AdminProjectManagementPage'));
+const AdminAnalyticsDashboard = lazy(() => import('../pages/admin/analytics/AdminAnalyticsDashboard'));
+const StudentFeeManagementAnalyticsPage = lazy(() => import('../pages/admin/analytics/StudentFeeManagementAnalyticsPage'));
+const CourseAnalyticsPage = lazy(() => import('../pages/admin/analytics/CourseAnalyticsPage'));
+const InternshipAnalyticsPage = lazy(() => import('../pages/admin/analytics/InternshipAnalyticsPage'));
+const ProductsAnalyticsPage = lazy(() => import('../pages/admin/analytics/ProductsAnalyticsPage'));
+const CollegeTrainingAnalyticsPage = lazy(() => import('../pages/admin/analytics/CollegeTrainingAnalyticsPage'));
+const CollegeProjectsAnalyticsPage = lazy(() => import('../pages/admin/analytics/CollegeProjectsAnalyticsPage'));
+const AdminInternshipPaymentAnalyticsPage = lazy(() => import('../pages/admin/analytics/AdminInternshipPaymentAnalyticsPage'));
+const BatchAndCollegePage = lazy(() => import('../pages/admin/BatchAndCollegePage'));
+const BadgeXPConfigPage = lazy(() => import('../pages/admin/BadgeXPConfigPage'));
+const UserManagementPage = lazy(() => import('../pages/admin/UserManagementPage'));
+const AdminLiveMonitorPage = lazy(() => import('../pages/admin/AdminLiveMonitorPage'));
+const AdminQuestionManagerPage = lazy(() => import('../pages/admin/AdminQuestionManagerPage'));
+const AdminInquiriesPage = lazy(() => import('../pages/admin/AdminInquiriesPage'));
+const AdminLmsManagementPage = lazy(() => import('../pages/admin/AdminLmsManagementPage'));
+const AdminDomainManagementPage = lazy(() => import('../pages/admin/AdminDomainManagementPage'));
+const AdminInternshipRecordsPage = lazy(() => import('../pages/admin/AdminInternshipRecordsPage'));
+const AdminCourseDetailsPage = lazy(() => import('../pages/admin/CourseDetailsPage'));
+const TutorManagementPage = lazy(() => import('../pages/admin/TutorManagementPage'));
+const AdminAnnouncementPage = lazy(() => import('../pages/admin/AdminAnnouncementPage'));
+const AdminOffersPage = lazy(() => import('../pages/admin/AdminOffersPage'));
+const AdminErrorMonitoringPage = lazy(() => import('../pages/admin/AdminErrorMonitoringPage'));
+const AlertHubPage = lazy(() => import('../pages/admin/AlertHubPage'));
+
+// Lazy-loaded Interview & Game Pages
+const ProgrammingGamesPage = lazy(() => import('../pages/interview-game/ProgrammingGamesPage'));
+const QuestionWorkspacePage = lazy(() => import('../pages/interview-game/QuestionWorkspacePage'));
+const InterviewModePage = lazy(() => import('../pages/interview-game/InterviewModePage'));
+const InterviewProgressPage = lazy(() => import('../pages/interview-game/InterviewProgressPage'));
+
+function RouteSkeleton() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center p-8">
+      <div className="w-full max-w-2xl space-y-4 animate-pulse">
+        <div className="h-6 bg-slate-200 rounded w-1/3" />
+        <div className="h-32 bg-slate-100 rounded-xl w-full" />
+        <div className="grid grid-cols-3 gap-4">
+          <div className="h-20 bg-slate-100 rounded-xl" />
+          <div className="h-20 bg-slate-100 rounded-xl" />
+          <div className="h-20 bg-slate-100 rounded-xl" />
+        </div>
+      </div>
+    </div>
+  );
+}
 
 // Sandboxes
 // (Interview Arena uses QuestionWorkspacePage)
@@ -212,7 +234,8 @@ function DashboardRedirect() {
 
 export default function AppRoutes() {
   return (
-    <Routes>
+    <Suspense fallback={<RouteSkeleton />}>
+      <Routes>
       {/* Universal Dashboard Route */}
       <Route path="/dashboard" element={<DashboardRedirect />} />
       <Route path="/home" element={<Navigate to="/" replace />} />
@@ -247,6 +270,11 @@ export default function AppRoutes() {
         <Route path="/challenges/:id" element={<Navigate to="/interview-game" replace />} />
         <Route path="/interview-game/question/:id" element={<QuestionWorkspacePage />} />
         <Route path="/interview-game/interview-mode" element={<InterviewModePage />} />
+      </Route>
+
+      {/* Full-Screen Student Creative Studio Workspace (No Navbar / No Sidebar) */}
+      <Route element={<RoleProtectedRoute allowedRoles={['student']} />}>
+        <Route path="/student/workspace/:questionId" element={<CreativeWorkspacePage />} />
       </Route>
 
       {/* Authenticated / App Layout Pages */}
@@ -317,25 +345,29 @@ export default function AppRoutes() {
           <Route path="/admin/courses" element={<AdminCourseManagementPage />} />
           <Route path="/admin/internships" element={<AdminInternshipManagementPage />} />
           <Route path="/admin/projects" element={<AdminProjectManagementPage />} />
-          <Route path="/admin/announcements" element={<AdminAnnouncementPage />} />
+          <Route path="/admin/alert-hub" element={<AlertHubPage />} />
+          <Route path="/admin/announcements" element={<Navigate to="/admin/alert-hub?tab=announcements" replace />} />
           <Route path="/admin/live-monitor" element={<AdminLiveMonitorPage />} />
           <Route path="/admin/interview-questions" element={<AdminQuestionManagerPage />} />
           <Route path="/admin/challenges" element={<Navigate to="/admin/interview-questions" replace />} />
           <Route path="/admin/batches" element={<BatchAndCollegePage />} />
-          <Route path="/admin/offers" element={<AdminOffersPage />} />
+          <Route path="/admin/offers" element={<Navigate to="/admin/alert-hub?tab=offers" replace />} />
           <Route path="/admin/tutors" element={<TutorManagementPage />} />
           <Route path="/admin/badges" element={<BadgeXPConfigPage />} />
           <Route path="/admin/users" element={<UserManagementPage />} />
           <Route path="/admin/inquiries" element={<AdminInquiriesPage />} />
           <Route path="/admin/lms" element={<AdminLmsManagementPage />} />
-          <Route path="/admin/syllabus" element={<Navigate to="/admin/domain-management" replace />} />
+          <Route path="/admin/syllabus" element={<Navigate to="/admin/courses" replace />} />
           <Route path="/admin/domain-management" element={<AdminDomainManagementPage />} />
-          <Route path="/admin/error-monitoring" element={<AdminErrorMonitoringPage />} />
+          <Route path="/admin/internship-records" element={<AdminInternshipRecordsPage />} />
+          <Route path="/admin/domain-management/courses/:courseId" element={<AdminCourseDetailsPage />} />
+          <Route path="/admin/error-monitoring" element={<Navigate to="/admin/alert-hub?tab=error-monitoring" replace />} />
         </Route>
       </Route>
 
       {/* Root Fallback */}
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </Suspense>
   );
 }

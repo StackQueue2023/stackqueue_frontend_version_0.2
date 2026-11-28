@@ -279,8 +279,8 @@ export default function AdminCommandCenterPage() {
               color: 'text-fuchsia-700 bg-white border-fuchsia-200 hover:border-fuchsia-400'
             },
             {
-              to: '/admin/domain-management',
-              title: 'Domain Management',
+              to: '/admin/courses',
+              title: 'Course Management',
               sub: 'Curriculum & Courses',
               icon: Layers,
               color: 'text-violet-600 bg-white border-violet-100 hover:border-violet-300'

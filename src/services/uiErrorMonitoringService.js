@@ -28,6 +28,8 @@ export function resolvePageAndModule(pathname = '') {
   if (cleanRoute === '/admin/analytics' || cleanRoute.startsWith('/admin/analytics/')) return { pageName: 'Admin Analytics Dashboard', moduleName: 'Analytics Overview' };
 
   // Admin Core Management
+  if (cleanRoute.startsWith('/admin/domain-management')) return { pageName: 'Domain Management', moduleName: 'Domain Management' };
+  if (cleanRoute.startsWith('/admin/alert-hub')) return { pageName: 'Alert Hub', moduleName: 'Alert Hub' };
   if (cleanRoute.startsWith('/admin/courses')) return { pageName: 'Course Management', moduleName: 'Course Management' };
   if (cleanRoute.startsWith('/admin/internships')) return { pageName: 'Internship Management', moduleName: 'Internship Management' };
   if (cleanRoute.startsWith('/admin/projects')) return { pageName: 'Project Management', moduleName: 'Project Management' };
@@ -36,7 +38,7 @@ export function resolvePageAndModule(pathname = '') {
   if (cleanRoute.startsWith('/admin/offers')) return { pageName: 'Offers Management', moduleName: 'Offers' };
   if (cleanRoute.startsWith('/admin/users')) return { pageName: 'User Management', moduleName: 'User Management' };
   if (cleanRoute.startsWith('/admin/error-logs')) return { pageName: 'Error Monitoring', moduleName: 'Diagnostics' };
-  if (cleanRoute.startsWith('/admin/domain-management')) return { pageName: 'Domain Management', moduleName: 'Domains' };
+  if (cleanRoute.startsWith('/admin/courses')) return { pageName: 'Course Management', moduleName: 'Courses' };
   if (cleanRoute.startsWith('/admin/announcements')) return { pageName: 'Admin Announcements', moduleName: 'Announcements' };
   if (cleanRoute.startsWith('/admin/live-monitor')) return { pageName: 'Live Class Monitor', moduleName: 'Live Classes' };
   if (cleanRoute.startsWith('/admin/questions')) return { pageName: 'Question Manager', moduleName: 'Interview Prep' };
@@ -45,6 +47,8 @@ export function resolvePageAndModule(pathname = '') {
   if (cleanRoute.startsWith('/admin/command-center') || cleanRoute === '/admin' || cleanRoute === '/admin/') return { pageName: 'Admin Dashboard', moduleName: 'Admin Dashboard' };
 
   // Student Portal
+  if (cleanRoute.startsWith('/student/internship')) return { pageName: 'Internship Portal', moduleName: 'Student Internship' };
+  if (cleanRoute.startsWith('/interview-game')) return { pageName: 'Interview & Practice Arena', moduleName: 'Interview Prep' };
   if (cleanRoute.startsWith('/student/courses')) return { pageName: 'Course Details', moduleName: 'Student Learning' };
   if (cleanRoute.startsWith('/student/payments')) return { pageName: 'Student Payments', moduleName: 'Payments' };
   if (cleanRoute.startsWith('/student/attendance')) return { pageName: 'Student Attendance', moduleName: 'Attendance' };
@@ -134,7 +138,12 @@ export async function reportUIError({
   impact,
   diagnosticDetails = {},
   isCritical = true,
-  severity
+  severity,
+  userRole,
+  recoveryStatus = 'UNRESOLVED',
+  recoveryAttempts = 0,
+  recoveryActions = [],
+  escalateToAdmin = false
 }) {
   try {
     const currentRoute = route || (typeof window !== 'undefined' ? window.location.pathname + window.location.search : '/');
@@ -180,6 +189,16 @@ export async function reportUIError({
       ...diagnosticDetails
     };
 
+    let detectedRole = userRole;
+    if (!detectedRole && typeof localStorage !== 'undefined') {
+      try {
+        const u = JSON.parse(localStorage.getItem('cq_user') || 'null');
+        detectedRole = u?.role || (currentRoute.startsWith('/admin') ? 'admin' : currentRoute.startsWith('/student') ? 'student' : currentRoute.startsWith('/trainer') ? 'tutor' : 'public');
+      } catch {
+        detectedRole = 'public';
+      }
+    }
+
     const payload = {
       correlationId,
       pageName: finalPageName,
@@ -193,8 +212,13 @@ export async function reportUIError({
       stack: finalStack,
       impact: impact || (isCritical ? `Entire ${finalPageName} page failed to load or crashed` : `${finalPageName} feature encountered an unexpected failure`),
       diagnosticDetails: fullDiagnostics,
-      isCritical,
-      severity: severity || (isCritical ? 'CRITICAL' : 'HIGH')
+      isCritical: recoveryStatus === 'RECOVERED' ? false : isCritical,
+      severity: recoveryStatus === 'RECOVERED' ? 'LOW' : (severity || (isCritical ? 'CRITICAL' : 'HIGH')),
+      userRole: detectedRole || 'public',
+      recoveryStatus,
+      recoveryAttempts,
+      recoveryActions,
+      escalateToAdmin
     };
 
     console.error(`[UI Failure Monitor Alerting] ${correlationId} | ${finalPageName} | ${errorCategory}:`, rawMessage);

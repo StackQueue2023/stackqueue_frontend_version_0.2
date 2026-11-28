@@ -1,12 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
+import MarkdownRenderer from '../common/MarkdownRenderer';
+import ExpectedOutputPreview from './ExpectedOutputPreview';
 import { useAuth } from '../../context/AuthContext';
 import confetti from 'canvas-confetti';
 import {
   X, CheckCircle2, XCircle,
   Clock, Zap, Terminal, BookOpen,
-  ChevronLeft, ChevronRight, ArrowRight
+  ChevronLeft, ChevronRight, ArrowRight, Play
 } from 'lucide-react';
 import InterviewCodeEditor from '../interview-game/InterviewCodeEditor';
 import { MINIMAL_TEMPLATES, getStudentAllowedLanguages, DOMAIN_TO_LANG } from '../../utils/studentLanguages';
@@ -26,15 +29,47 @@ export default function QuestionWorkspaceModal({
   totalTasks = 1
 }) {
   const { applyXpUpdate } = useAuth();
+  const navigate = useNavigate();
   const taskDomain = (task?.domain || domain || 'java').toLowerCase();
-  const targetLang = DOMAIN_TO_LANG[taskDomain] || (['python', 'java', 'cpp', 'javascript'].includes(taskDomain) ? taskDomain : 'java');
+  const isUnsupportedWorkspace = (
+    task?.executionType === 'UNSUPPORTED' ||
+    task?.workspaceType === 'UNSUPPORTED_WORKSPACE' ||
+    task?.compiler === 'UNSUPPORTED'
+  );
+  const isDesignWorkspace = (
+    task?.executionType === 'DESIGN_WORKSPACE' ||
+    String(task?.technology || '').toUpperCase() === 'FIGMA' ||
+    task?.compiler === 'DESIGN_WORKSPACE' ||
+    taskDomain.includes('figma') ||
+    taskDomain.includes('uiux')
+  );
+  const isNonCodingExec = [
+    'DESIGN_WORKSPACE', 'SPREADSHEET_EDITOR', 'PRESENTATION_EDITOR', 'DIAGRAM_BUILDER',
+    'CAMPAIGN_WORKSPACE', 'QA_WORKSPACE', 'CLOUD_SANDBOX', 'DEVOPS_PIPELINE', 'TEXT_EDITOR', 'UNSUPPORTED'
+  ].includes(task?.executionType);
+  const questionCategory = (isDesignWorkspace || isNonCodingExec)
+    ? 'NON_CODING'
+    : (task?.questionCategory || (
+      task?.evaluationMethod === 'conceptual' ? 'NON_CODING' :
+      (task?.evaluationMethod === 'database_query' || task?.executionType === 'QUERY_PLAYGROUND' || task?.compiler === 'mongodb' || taskDomain === 'mongodb' || taskDomain === 'nosql') ? 'DATABASE_QUERY' :
+      'CODING'
+    ));
+  const compilerHint = String(task?.compiler || '').toLowerCase();
+  const targetLang = questionCategory === 'DATABASE_QUERY'
+    ? (compilerHint === 'sql' ? 'sql' : 'mongodb')
+    : (['python', 'java', 'cpp', 'c', 'javascript', 'sql'].includes(compilerHint)
+      ? compilerHint
+      : (DOMAIN_TO_LANG[taskDomain] || (['python', 'java', 'cpp', 'c', 'javascript', 'sql'].includes(taskDomain) ? taskDomain : 'java')));
 
   const [availableLanguages, setAvailableLanguages] = useState([targetLang]);
   const [selectedLanguage, setSelectedLanguage] = useState(targetLang);
   
-  const initialCode = task.submittedCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
+  const initialCode = task.submittedCode || task.starterCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
   const [code, setCode] = useState(initialCode);
   const [codeMap, setCodeMap] = useState({ [targetLang]: initialCode });
+  const [textAnswer, setTextAnswer] = useState(task?.submittedTextAnswer || '');
+  const [figmaUrl, setFigmaUrl] = useState(task?.submittedFigmaUrl || '');
+  const [screenshotData, setScreenshotData] = useState(task?.submittedScreenshot || '');
 
   const [isRunning, setIsRunning] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -99,9 +134,12 @@ export default function QuestionWorkspaceModal({
     setSelectedTestCaseIdx(0);
     setSelectedLanguage(targetLang);
     setAvailableLanguages([targetLang]);
-    const langCode = task.submittedCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
+    const langCode = task.submittedCode || task.starterCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
     setCode(langCode);
     setCodeMap({ [targetLang]: langCode });
+    setTextAnswer(task?.submittedTextAnswer || '');
+    setFigmaUrl(task?.submittedFigmaUrl || '');
+    setScreenshotData(task?.submittedScreenshot || '');
     setLastExecutedCode(null);
     setLastExecutedLang(null);
     setLastExecutedTaskId(null);
@@ -176,6 +214,70 @@ export default function QuestionWorkspaceModal({
       setLastExecutedTaskId(null);
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleSubmitNonCoding = async (studioPayload = null) => {
+    const ans = (studioPayload?.textAnswer ?? textAnswer ?? '').trim();
+    const link = (studioPayload?.figmaUrl ?? figmaUrl ?? '').trim();
+    const shot = (studioPayload?.fileUrl ?? screenshotData ?? '').trim();
+    const studioDocument = studioPayload?.studioDocument || null;
+    const elemCount = Array.isArray(studioDocument?.pages)
+      ? studioDocument.pages.reduce((sum, p) => sum + (Array.isArray(p.elements) ? p.elements.length : 0), 0)
+      : 0;
+
+    if (ans.length < 10 && !link && !shot && elemCount < 1) {
+      setSubmissionFeedback({
+        type: 'error',
+        allPassed: false,
+        finalStatus: 'Needs Input',
+        message: 'Please add elements in SQ Creative Studio, write a rationale (10+ characters), or attach a link/file.'
+      });
+      return;
+    }
+    setIsSubmitting(true);
+    setSubmissionFeedback(null);
+    try {
+      const submitUrl = task.isModuleQuestion
+        ? `/domain/questions/${task._id}/submit`
+        : `/domain/tasks/${task._id}/submit`;
+      const res = await api.post(submitUrl, {
+        textAnswer: ans,
+        figmaUrl: link,
+        fileUrl: shot,
+        studioDocument
+      });
+      if (res.data?.success) {
+        const evalData = res.data.data?.evaluation;
+        if (evalData) setRunResults(evalData);
+        setActiveTab('results');
+        if (res.data.data?.allPassed) {
+          confetti({ particleCount: 90, spread: 70, origin: { y: 0.6 } });
+          if (res.data.data?.xp?.totalXp !== undefined) applyXpUpdate(res.data.data.xp);
+          setSubmissionFeedback({
+            type: 'success',
+            ...(evalData || {}),
+            allPassed: true,
+            message: `${evalData?.feedback || 'Deliverable accepted!'} Earned +${res.data.data?.pointsEarned || task.points || 10} XP.`
+          });
+          onSuccess();
+        } else {
+          setSubmissionFeedback({
+            type: 'error',
+            ...(evalData || {}),
+            allPassed: false,
+            message: evalData?.feedback || 'Please refine your deliverable to meet the rubric criteria.'
+          });
+        }
+      }
+    } catch (err) {
+      setSubmissionFeedback({
+        type: 'error',
+        allPassed: false,
+        message: err.response?.data?.message || err.message || 'Failed to evaluate deliverable.'
+      });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -404,6 +506,7 @@ export default function QuestionWorkspaceModal({
                 <BookOpen className="w-3.5 h-3.5" />
                 <span>Problem Description</span>
               </button>
+              {questionCategory !== 'NON_CODING' && (
               <button
                 onClick={() => setActiveTab('results')}
                 className={`py-3 px-3 text-xs font-bold border-b-2 transition flex items-center gap-1.5 cursor-pointer ${ activeTab === 'results' ? 'border-purple-600 text-blue-800' : 'border-transparent text-slate-500 hover:text-slate-800' }`}
@@ -414,6 +517,7 @@ export default function QuestionWorkspaceModal({
                   <span className={`w-2 h-2 rounded-full ${runResults.allPassed ? 'bg-white' : 'bg-white'}`} />
                 )}
               </button>
+              )}
             </div>
 
             {/* Tab Content */}
@@ -425,9 +529,7 @@ export default function QuestionWorkspaceModal({
                     <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
                       Problem Statement
                     </h3>
-                    <p className="text-sm text-slate-800 font-medium leading-relaxed whitespace-pre-wrap">
-                      {task.problemStatement || task.description}
-                    </p>
+                    <MarkdownRenderer content={task.problemStatement || task.description} />
                   </div>
 
                   {/* Input Format */}
@@ -466,8 +568,8 @@ export default function QuestionWorkspaceModal({
                     </div>
                   )}
 
-                  {/* Examples / Sample Input & Output */}
-                  {(() => {
+                  {/* Examples / Sample Input & Output (Coding & Database tasks only) */}
+                  {questionCategory !== 'NON_CODING' && (() => {
                     const firstTc = Array.isArray(task.testCases) && task.testCases.length > 0 ? task.testCases[0] : null;
                     const secondTc = Array.isArray(task.testCases) && task.testCases.length > 1 ? task.testCases[1] : null;
 
@@ -538,11 +640,13 @@ export default function QuestionWorkspaceModal({
                   })()}
 
 
-                  {/* Test Cases Count Info */}
+                  {/* Test Cases Count Info (Coding & Database tasks only) */}
+                  {questionCategory !== 'NON_CODING' && (
                   <div className="p-3 bg-white border border-blue-200 rounded-xl flex items-center justify-between text-xs text-purple-900 font-medium">
                     <span>Configured Test Cases: <strong>{task.testCases?.length || 2} Cases</strong></span>
                     <span className="font-mono">Time Limit: {task.timeLimit || 2000}ms</span>
                   </div>
+                  )}
                 </>
               ) : (
                 /* RESULTS TAB */
@@ -664,33 +768,110 @@ export default function QuestionWorkspaceModal({
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Code Editor */}
+          {/* RIGHT COLUMN: Adaptive Workspace (NON_CODING / DATABASE_QUERY / CODING) */}
           <div className="lg:w-1/2 flex flex-col h-full bg-white overflow-hidden">
-            <InterviewCodeEditor
-              code={code}
-              onChange={handleCodeChange}
-              onReset={handleReset}
-              onRun={handleRun}
-              onSubmit={handleSubmit}
-              language={selectedLanguage}
-              onLanguageChange={handleLanguageChange}
-              isRunning={isRunning}
-              isSubmitting={isSubmitting}
-              canSubmit={canSubmit}
-              runResult={
-                runResults
-                  ? {
-                      ...runResults,
-                      allPassed: hasRunCurrentCode
-                    }
-                  : null
-              }
-              testCases={effectiveTestCases}
-              readOnly={isLocked}
-              availableLanguages={availableLanguages}
-              onNext={onNextTask}
-              hasNext={hasNextTask}
-            />
+            {questionCategory === 'NON_CODING' ? (
+              <div className="flex flex-col h-full p-5 sm:p-6 justify-between gap-4 overflow-y-auto bg-white">
+                <ExpectedOutputPreview task={task} />
+
+                <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-3">
+                  <div className="text-[11px] text-slate-500">
+                    Opens full-screen <strong className="text-slate-800">SQ Creative Studio</strong> with autosave & rubric evaluation.
+                  </div>
+                  <button
+                    type="button"
+                    disabled={isLocked}
+                    onClick={() => {
+                      onClose();
+                      navigate(`/student/workspace/${task._id}`);
+                    }}
+                    className="bg-[linear-gradient(110deg,#EC4899,#9333EA)] text-white px-7 py-3 rounded-2xl text-xs sm:text-sm font-black shadow-lg shadow-purple-500/25 hover:opacity-95 disabled:opacity-50 cursor-pointer shrink-0 flex items-center gap-2"
+                  >
+                    <Play className="w-4 h-4" />
+                    <span>{task.creativeDraft ? 'RESUME ASSIGNMENT' : 'START ASSIGNMENT'}</span>
+                  </button>
+                </div>
+              </div>
+            ) : questionCategory === 'DATABASE_QUERY' ? (
+              <div className="flex flex-col h-full p-5 sm:p-6 space-y-4 overflow-y-auto">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+                  <div>
+                    <h4 className="text-sm font-black text-slate-900">MongoDB Query Playground</h4>
+                    <p className="text-[11px] text-slate-500">
+                      Isolated MQL Sandbox · Collection: <code className="font-mono text-emerald-700 font-bold">{task.practiceDatabase?.collectionName || 'collection'}</code>
+                    </p>
+                  </div>
+                  <span className="px-2.5 py-1 rounded-full text-[10px] font-black uppercase bg-emerald-50 text-emerald-700 border border-emerald-200">
+                    MONGODB MQL
+                  </span>
+                </div>
+
+                {Array.isArray(task.practiceDatabase?.initialDocuments) && task.practiceDatabase.initialDocuments.length > 0 && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-1.5">
+                    <span className="text-[10px] font-black uppercase tracking-wider text-slate-500">
+                      Sample Documents ({task.practiceDatabase.collectionName})
+                    </span>
+                    <pre className="text-[11px] font-mono text-slate-700 max-h-32 overflow-y-auto whitespace-pre-wrap">
+                      {JSON.stringify(task.practiceDatabase.initialDocuments, null, 2)}
+                    </pre>
+                  </div>
+                )}
+
+                <textarea
+                  value={code}
+                  onChange={(e) => handleCodeChange(e.target.value)}
+                  disabled={isLocked}
+                  spellCheck={false}
+                  placeholder={`db.${task.practiceDatabase?.collectionName || 'items'}.find({})`}
+                  className="flex-1 min-h-[180px] w-full p-4 rounded-2xl border border-slate-200 bg-slate-950 text-emerald-300 font-mono text-xs leading-relaxed focus:border-emerald-500 outline-none resize-none"
+                />
+
+                <div className="flex items-center justify-end gap-2.5 pt-1">
+                  <button
+                    type="button"
+                    disabled={isLocked || isRunning}
+                    onClick={handleRun}
+                    className="px-4 py-2 rounded-xl border border-emerald-600 text-emerald-700 bg-white hover:bg-emerald-50 font-bold text-xs cursor-pointer disabled:opacity-50"
+                  >
+                    {isRunning ? 'Executing...' : 'Run Query'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isLocked || isSubmitting || !canSubmit}
+                    onClick={handleSubmit}
+                    className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md disabled:opacity-50 cursor-pointer"
+                  >
+                    {isSubmitting ? 'Submitting...' : 'Submit Query'}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <InterviewCodeEditor
+                code={code}
+                onChange={handleCodeChange}
+                onReset={handleReset}
+                onRun={handleRun}
+                onSubmit={handleSubmit}
+                language={selectedLanguage}
+                onLanguageChange={handleLanguageChange}
+                isRunning={isRunning}
+                isSubmitting={isSubmitting}
+                canSubmit={canSubmit}
+                runResult={
+                  runResults
+                    ? {
+                        ...runResults,
+                        allPassed: hasRunCurrentCode
+                      }
+                    : null
+                }
+                testCases={effectiveTestCases}
+                readOnly={isLocked}
+                availableLanguages={availableLanguages}
+                onNext={onNextTask}
+                hasNext={hasNextTask}
+              />
+            )}
           </div>
         </div>
 

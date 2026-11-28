@@ -1,6 +1,6 @@
 import React from 'react';
-import AdminDomainManagementPage from './AdminDomainManagementPage';
+import AdminResourceManagement from './AdminResourceManagement';
 
 export default function AdminInternshipManagementPage() {
-  return <AdminDomainManagementPage fixedType="internship" />;
+  return <AdminResourceManagement fixedType="internship" />;
 }

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
+import MarkdownRenderer from '../../components/common/MarkdownRenderer';
 import interviewApi from '../../api/interviewApi';
 import { Calendar, RefreshCw, ArrowUpRight, CheckCircle2 } from 'lucide-react';
 
@@ -155,9 +156,9 @@ export default function DailyChallengePage() {
               <h3 className="text-base font-bold text-slate-900 mt-1">
                 {questionData ? `Q${questionData.questionNumber}: ${questionData.title}` : 'Q25: First Non-Repeating Character'}
               </h3>
-              <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
-                {questionData?.problemStatement || 'Find first character that occurs only once. Return "$" if none.'}
-              </p>
+              <div className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                <MarkdownRenderer content={questionData?.problemStatement || 'Find first character that occurs only once. Return "$" if none.'} compact />
+              </div>
             </div>
           </div>
 

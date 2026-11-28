@@ -31,7 +31,7 @@ export default function TutorManagementPage() {
   const urlTab = searchParams.get('tab');
 
   const cachedTutors = api.peekCache?.('/admin/tutors');
-  const cachedCourses = api.peekCache?.('/admin/domain-management/courses');
+  const cachedCourses = api.peekCache?.('/admin/management/courses');
 
   const [tutors, setTutors] = useState(cachedTutors?.data || []);
   const [courses, setCourses] = useState(cachedCourses?.data || []);
@@ -264,7 +264,7 @@ export default function TutorManagementPage() {
     try {
       const [tutorRes, courseRes] = await Promise.all([
         api.get('/admin/tutors'),
-        api.get('/admin/domain-management/courses').catch(() => ({ data: { success: false, data: [] } }))
+        api.get('/admin/management/courses').catch(() => ({ data: { success: false, data: [] } }))
       ]);
 
       if (tutorRes.data?.success) {

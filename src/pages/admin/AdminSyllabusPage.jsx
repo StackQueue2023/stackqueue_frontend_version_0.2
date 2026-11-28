@@ -16,6 +16,7 @@ const DOMAINS = [
 
 export default function AdminSyllabusPage() {
   const [selectedDomain, setSelectedDomain] = useState('java');
+  const [selectedCourseId, setSelectedCourseId] = useState(null);
   const [modules, setModules] = useState([]);
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -55,13 +56,17 @@ export default function AdminSyllabusPage() {
 
   const [domainList, setDomainList] = useState(DOMAINS);
 
-  // Fetch modules & stats for current domain
+  // Fetch modules & stats for current domain and course
   const fetchSyllabus = useCallback(async () => {
     setLoading(true);
     try {
+      const currentMeta = domainList.find(d => d.key === selectedDomain);
+      const activeCourseId = selectedCourseId || currentMeta?.courseId || '';
+      const courseQuery = activeCourseId ? `&courseId=${activeCourseId}` : '';
+
       const [modRes, statsRes, domainsRes] = await Promise.all([
-        api.get(`/admin/syllabus/modules?domain=${selectedDomain}&search=${encodeURIComponent(searchQuery)}`),
-        api.get(`/admin/syllabus/stats?domain=${selectedDomain}`),
+        api.get(`/admin/syllabus/modules?domain=${selectedDomain}${courseQuery}&search=${encodeURIComponent(searchQuery)}`),
+        api.get(`/admin/syllabus/stats?domain=${selectedDomain}${courseQuery}`),
         api.get(`/admin/syllabus/domains`).catch(() => null)
       ]);
 
@@ -70,9 +75,16 @@ export default function AdminSyllabusPage() {
           key: d.key,
           label: d.label || d.courseTitle || d.key.toUpperCase(),
           icon: d.icon || '📖',
-          color: d.color || 'from-[#8B2BE2] to-[#E02B91]'
+          color: d.color || 'from-[#8B2BE2] to-[#E02B91]',
+          courseId: d.courseId,
+          courseTitle: d.courseTitle || d.label
         }));
         setDomainList(fetched);
+
+        if (!selectedCourseId) {
+          const match = fetched.find(f => f.key === selectedDomain);
+          if (match?.courseId) setSelectedCourseId(match.courseId);
+        }
       }
 
       if (modRes.data?.success) {
@@ -91,7 +103,7 @@ export default function AdminSyllabusPage() {
     } finally {
       setLoading(false);
     }
-  }, [selectedDomain, searchQuery]);
+  }, [selectedDomain, selectedCourseId, domainList, searchQuery]);
 
   useEffect(() => {
     fetchSyllabus();
@@ -200,9 +212,13 @@ export default function AdminSyllabusPage() {
         formData.append('durationWeeks', newCourseForm.durationWeeks);
         formData.append('totalHours', newCourseForm.totalHours);
       } else {
+        const currentMeta = domainList.find(d => d.key === selectedDomain);
+        const resolvedCourseId = selectedCourseId || currentMeta?.courseId || null;
+        if (resolvedCourseId) {
+          formData.append('courseId', resolvedCourseId);
+        }
         formData.append('domain', selectedDomain);
-        const currentMeta = DOMAINS.find(d => d.key === selectedDomain);
-        formData.append('courseTitle', currentMeta?.label || selectedDomain);
+        formData.append('courseTitle', currentMeta?.courseTitle || currentMeta?.label || selectedDomain);
       }
 
       setUploadProgressMsg('Splitting syllabus into modules & auto-generating 10-15 tasks per module...');
@@ -213,9 +229,16 @@ export default function AdminSyllabusPage() {
       });
 
       if (res.data.success) {
-        showToast(res.data.message || 'Syllabus parsed and tasks generated successfully!');
+        if (res.data.warning) {
+          showToast(res.data.warning);
+        } else {
+          showToast(res.data.message || 'Syllabus parsed and tasks generated successfully!');
+        }
         setUploadModalOpen(false);
 
+        if (res.data?.data?.courseId) {
+          setSelectedCourseId(res.data.data.courseId);
+        }
         if (isNewCourseMode && newCourseForm.domain) {
           setSelectedDomain(newCourseForm.domain.toLowerCase());
         }
@@ -292,7 +315,10 @@ export default function AdminSyllabusPage() {
             return (
               <button
                 key={d.key}
-                onClick={() => setSelectedDomain(d.key)}
+                onClick={() => {
+                  setSelectedDomain(d.key);
+                  if (d.courseId) setSelectedCourseId(d.courseId);
+                }}
                 className={`px-4 py-2 rounded-xl text-xs font-black transition flex items-center gap-2 shrink-0 ${ isSelected ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'bg-white hover:bg-white text-slate-700' }`}
               >
                 <span>{d.icon}</span>

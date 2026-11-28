@@ -2,6 +2,9 @@ import axios from 'axios';
 import { reportUIError, resolvePageAndModule } from '../services/uiErrorMonitoringService';
 
 const resolveBaseURL = () => {
+  if (typeof window !== 'undefined' && (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')) {
+    return '/api';
+  }
   const envUrl = import.meta.env.VITE_API_URL || import.meta.env.VITE_API_BASE_URL;
   if (envUrl && typeof envUrl === 'string' && envUrl.trim()) {
     const trimmed = envUrl.trim().replace(/\/+$/, '');
@@ -57,14 +60,56 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use((response) => {
   // Successful response implies backend is reachable and healthy
   notifyConnectionStatus(true);
+  if (response.config?._retryCount > 0 && response.config?._firstFailureMeta) {
+    const meta = response.config._firstFailureMeta;
+    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const { pageName, moduleName } = resolvePageAndModule(currentPath);
+    reportUIError({
+      pageName,
+      route: currentPath,
+      moduleName,
+      errorCategory: meta.errorCategory,
+      errorMessage: `Auto-recovered after ${response.config._retryCount} retry: ${meta.message}`,
+      failedApi: `${response.config.method?.toUpperCase() || 'GET'} ${response.config.url}`,
+      httpStatus: meta.status || 0,
+      isCritical: false,
+      severity: 'LOW',
+      recoveryStatus: 'RECOVERED',
+      recoveryAttempts: response.config._retryCount,
+      recoveryActions: ['Automatic safe GET retry with exponential backoff']
+    }).catch(() => {});
+  }
   return response;
-}, (error) => {
+}, async (error) => {
   const status = error.response?.status;
   const isTimeout = error.code === 'ECONNABORTED' || (error.message && error.message.toLowerCase().includes('timeout'));
   const isNetworkFailure = !error.response && !isTimeout;
   const isServerOutage = status >= 500;
   const isGatewayOutage = status === 502 || status === 503 || status === 504;
   const isPollingUrl = error.config?.url && (error.config.url.includes('generation-status') || error.config.url.includes('monitoring'));
+
+  // Automatic safe retry (up to 2 retries) for transient GET failures
+  const method = String(error.config?.method || 'get').toLowerCase();
+  const retryCount = error.config?._retryCount || 0;
+  if (
+    error.config &&
+    method === 'get' &&
+    !isPollingUrl &&
+    !error.config.url.includes('/monitoring/frontend-errors') &&
+    (isTimeout || isNetworkFailure || isGatewayOutage) &&
+    retryCount < 2
+  ) {
+    error.config._retryCount = retryCount + 1;
+    if (!error.config._firstFailureMeta) {
+      error.config._firstFailureMeta = {
+        errorCategory: isTimeout ? 'Request Timeout' : isNetworkFailure ? 'Network Connection Failure' : 'Gateway Outage',
+        message: error.response?.data?.message || error.message || 'Transient request failure',
+        status: status || 0
+      };
+    }
+    await new Promise(resolve => setTimeout(resolve, 400 * error.config._retryCount));
+    return api(error.config);
+  }
 
   // Only broadcast full backend disconnection on true network failures or gateway outages (not on isolated app 500s or background pollers)
   if ((isNetworkFailure || isGatewayOutage || isTimeout) && !isPollingUrl) {
@@ -93,6 +138,9 @@ api.interceptors.response.use((response) => {
       impact: `Operation delayed or failed for ${pageName} (${error.config.method?.toUpperCase()} ${error.config.url})`,
       isCritical: isServerOutage,
       severity: isServerOutage ? 'CRITICAL' : 'HIGH',
+      recoveryStatus: 'UNRESOLVED',
+      recoveryAttempts: error.config?._retryCount || 0,
+      recoveryActions: error.config?._retryCount ? [`Attempted ${error.config._retryCount} automatic GET retries`] : [],
       diagnosticDetails: {
         apiUrl: error.config.url,
         apiMethod: error.config.method,
@@ -182,8 +230,8 @@ export const clearApiCache = (pattern = null) => {
 const invalidateOnMutation = (url) => {
   if (!url) return;
   const cleanUrl = url.split('?')[0];
-  if (cleanUrl.includes('/domain-management') || cleanUrl.includes('/courses') || cleanUrl.includes('/categories')) {
-    clearApiCache('/domain-management');
+  if (cleanUrl.includes('/admin/management') || cleanUrl.includes('/courses') || cleanUrl.includes('/categories')) {
+    clearApiCache('/admin/management');
     clearApiCache('/courses');
   } else if (cleanUrl.includes('/lms')) {
     clearApiCache('/lms');

@@ -14,6 +14,7 @@ import {
 import FeeManagementDashboard from '../../../components/payments/FeeManagementDashboard';
 import CategoryPaymentDashboard from '../../../components/payments/CategoryPaymentDashboard';
 import AdminInternshipPaymentAnalyticsPage from './AdminInternshipPaymentAnalyticsPage';
+import OutstandingPaymentsDashboard from '../../../components/payments/OutstandingPaymentsDashboard';
 
 export default function StudentFeeManagementAnalyticsPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -67,10 +68,10 @@ export default function StudentFeeManagementAnalyticsPage() {
     },
     {
       id: 'financial_ops',
-      label: 'Financial Operations & Sub-Analytics',
-      desc: 'Overdue dues, urgency priority rankings, and verified transaction reports',
+      label: 'Outstanding Payments',
+      desc: 'Students with pending dues sorted by amount & urgency ranking',
       icon: DollarSign,
-      badge: 'Ledger'
+      badge: 'Dues'
     }
   ];
 
@@ -202,19 +203,19 @@ export default function StudentFeeManagementAnalyticsPage() {
           </div>
         )}
 
-        {/* OPTION 4: Financial Operations & Sub-Analytics */}
+        {/* OPTION 4: Outstanding Payments */}
         {activeOption === 'financial_ops' && (
           <div className="space-y-4">
             <div className="border-b border-slate-100 pb-4">
               <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
                 <DollarSign className="w-5 h-5 text-teal-600" />
-                <span>Financial Operations & Sub-Analytics</span>
+                <span>Outstanding Payments</span>
               </h2>
               <p className="text-xs text-slate-500">
-                Comprehensive revenue realization, installment tracking, outstanding dues analysis & verified transaction ledgers
+                Students with pending dues sorted by amount & urgency ranking
               </p>
             </div>
-            <AdminInternshipPaymentAnalyticsPage embedded={true} initialTab="financial_ops" />
+            <OutstandingPaymentsDashboard />
           </div>
         )}
       </div>

@@ -15,6 +15,15 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
 
   const [importing, setImporting] = useState(false);
   const [importSuccess, setImportSuccess] = useState(null);
+  const [reportTitle, setReportTitle] = useState('Internship Batch Student Report');
+  const [reportDateRange, setReportDateRange] = useState('25.11.2026 - 10.12.2026');
+  const [showReportPreview, setShowReportPreview] = useState(false);
+  const [exportingPdf, setExportingPdf] = useState(false);
+
+  // Per-row individual editing state (keyed by row index)
+  const [editingRowIdx, setEditingRowIdx] = useState(null);
+  const [editRowForm, setEditRowForm] = useState(null);
+  const [savingRow, setSavingRow] = useState(false);
 
   // PDF Syllabus Upload after batch creation
   const [uploadingPdf, setUploadingPdf] = useState(false);
@@ -25,7 +34,8 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
 
   const handleFetchPreview = async (e) => {
     e?.preventDefault();
-    if (!sheetUrl.trim()) {
+    const trimmedUrl = sheetUrl.trim();
+    if (!trimmedUrl) {
       setPreviewError('Please enter a valid Google Sheet URL.');
       return;
     }
@@ -37,12 +47,18 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
 
     try {
       const res = await api.post('/api/internship/preview-sheet', {
-        sheetUrl: sheetUrl.trim(),
+        googleSheetUrl: trimmedUrl,
+        sheetUrl: trimmedUrl,
         courseOverride: courseOverride.trim() || undefined
       });
 
       if (res.data?.success) {
         setPreviewData(res.data);
+        const safeCourse = res.data.detectedCourse && res.data.detectedCourse !== 'Not Assigned' ? res.data.detectedCourse : 'Internship';
+        setReportTitle(`${safeCourse} — Student & Fee Report`);
+        if (res.data.detectedDuration) {
+          setReportDateRange(res.data.detectedDuration);
+        }
       } else {
         setPreviewError(res.data?.message || 'Failed to read Google Sheet.');
       }
@@ -54,26 +70,182 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
     }
   };
 
+  const handleStartEditRow = (idx, st) => {
+    setEditingRowIdx(idx);
+    const currentStatus =
+      st.displayPaymentStatus ||
+      (st.paymentStatus === 'Fully Paid' ? 'Paid' : st.paymentStatus || 'Unpaid');
+    setEditRowForm({
+      studentName: st.studentName || '',
+      email: st.email || '',
+      collegeName: st.collegeName || st.college || '',
+      courseName: st.courseName || previewData?.detectedCourse || '',
+      batchName: st.batchName || previewData?.detectedBatchName || '',
+      fee: String(st.fee ?? 0),
+      paymentStatus: currentStatus
+    });
+  };
+
+  const handleCancelEditRow = () => {
+    setEditingRowIdx(null);
+    setEditRowForm(null);
+  };
+
+  const handleSaveEditRow = async (idx) => {
+    if (!editRowForm || !previewData?.students?.[idx]) return;
+    if (!editRowForm.studentName.trim() || !editRowForm.email.trim()) {
+      setPreviewError('Student Name and Email are required.');
+      return;
+    }
+    const target = previewData.students[idx];
+    const feeNum = Number(editRowForm.fee) || 0;
+    setSavingRow(true);
+    setPreviewError(null);
+    try {
+      if (target.studentId) {
+        await api.put(`/api/internship/students/${target.studentId}`, {
+          studentName: editRowForm.studentName.trim(),
+          email: editRowForm.email.trim(),
+          collegeName: editRowForm.collegeName.trim(),
+          courseName: editRowForm.courseName.trim(),
+          batchName: editRowForm.batchName.trim(),
+          fee: feeNum,
+          paymentStatus: editRowForm.paymentStatus
+        });
+      }
+      setPreviewData((prev) => ({
+        ...prev,
+        students: prev.students.map((s, i) =>
+          i === idx
+            ? {
+                ...s,
+                studentName: editRowForm.studentName.trim(),
+                email: editRowForm.email.trim(),
+                collegeName: editRowForm.collegeName.trim(),
+                college: editRowForm.collegeName.trim(),
+                courseName: editRowForm.courseName.trim(),
+                batchName: editRowForm.batchName.trim(),
+                fee: feeNum,
+                displayPaymentStatus: editRowForm.paymentStatus,
+                paymentStatus: editRowForm.paymentStatus === 'Paid' ? 'Fully Paid' : editRowForm.paymentStatus
+              }
+            : s
+        )
+      }));
+      setEditingRowIdx(null);
+      setEditRowForm(null);
+    } catch (err) {
+      setPreviewError(err.response?.data?.message || 'Failed to update student record.');
+    } finally {
+      setSavingRow(false);
+    }
+  };
+
+  const handleExportReportPdf = async () => {
+    if (!previewData?.students?.length) return;
+    setExportingPdf(true);
+    try {
+      const students = previewData.students;
+      const totalFee = students.reduce((s, st) => s + Number(st.fee || 0), 0);
+      const uniqueColleges = Array.from(
+        new Set(students.map(s => (s.collegeName || s.college || '').trim()).filter(Boolean))
+      );
+      const headerCollege = previewData.detectedCollegeName || uniqueColleges[0] || '';
+      const dateRangeVal = reportDateRange || previewData.detectedDuration || '';
+
+      const res = await api.post(
+        '/api/internship/report-pdf',
+        {
+          reportTitle: reportTitle.trim() || 'STACK QUEUE Internship Report',
+          subtitle: dateRangeVal ? `Internship Date Range: ${dateRangeVal}` : '',
+          courseName: previewData.detectedCourse || '',
+          batchName: previewData.detectedBatchName || '',
+          batchCode: previewData.detectedBatchCode || '',
+          collegeName: headerCollege,
+          dateRange: dateRangeVal,
+          filename: `internship_sheet_report_${new Date().toISOString().slice(0, 10)}`,
+          summary: {
+            'Course Name': previewData.detectedCourse || '—',
+            'Batch Name': previewData.detectedBatchName || '—',
+            'Total Students': students.length,
+            'Total Fee Amount': `INR ${totalFee.toLocaleString('en-IN')}`,
+            'Date Range': dateRangeVal || 'Current'
+          },
+          columns: [
+            { key: 'idx', label: '#', weight: 0.35 },
+            { key: 'studentName', label: 'Student Name', weight: 1.5 },
+            { key: 'email', label: 'Email', weight: 1.9 },
+            { key: 'collegeName', label: 'College Name', weight: 1.5 },
+            { key: 'courseName', label: 'Course Name', weight: 1.2 },
+            { key: 'batchName', label: 'Batch Name', weight: 1.5 },
+            { key: 'fee', label: 'Fee', weight: 0.7 },
+            { key: 'paymentStatus', label: 'Payment Status', weight: 0.9 }
+          ],
+          rows: students.map((st, idx) => ({
+            idx: idx + 1,
+            studentName: st.studentName || '—',
+            email: st.email || '—',
+            collegeName: st.collegeName || st.college || '—',
+            courseName: st.courseName || previewData.detectedCourse || '—',
+            batchName: st.batchName || previewData.detectedBatchName || '—',
+            fee: `INR ${st.fee ?? 0}`,
+            paymentStatus: st.displayPaymentStatus || (st.paymentStatus === 'Fully Paid' ? 'Paid' : st.paymentStatus || 'Unpaid')
+          }))
+        },
+        { responseType: 'blob' }
+      );
+
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `internship_sheet_report_${new Date().toISOString().slice(0, 10)}.pdf`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setPreviewError(err.response?.data?.message || 'Failed to export PDF report.');
+    } finally {
+      setExportingPdf(false);
+    }
+  };
+
   const handleConfirmImport = async () => {
     if (!previewData || !previewData.students || previewData.students.length === 0) return;
+    const trimmedUrl = (previewData.sheetUrl || sheetUrl || '').trim();
 
     setImporting(true);
     try {
       const res = await api.post('/api/internship/import-batch', {
-        sheetUrl: previewData.sheetUrl,
+        googleSheetUrl: trimmedUrl,
+        sheetUrl: trimmedUrl,
         sheetId: previewData.sheetId,
-        courseName: previewData.detectedCourse,
+        courseName: courseOverride.trim() || previewData.detectedCourse,
         students: previewData.students
       });
 
       if (res.data?.success) {
         setImportSuccess(res.data);
+        if (Array.isArray(res.data.students)) {
+          const savedMap = new Map(res.data.students.map(s => [String(s.email || '').toLowerCase(), s]));
+          setPreviewData(prev => prev ? ({
+            ...prev,
+            detectedBatchName: res.data.batch?.batchName || prev.detectedBatchName,
+            detectedBatchCode: res.data.batch?.batchCode || prev.detectedBatchCode,
+            students: prev.students.map(st => {
+              const saved = savedMap.get(String(st.email || '').toLowerCase());
+              return saved ? { ...st, ...saved } : st;
+            })
+          }) : prev);
+        }
         if (onSuccess) onSuccess(res.data);
+        if (onClose) onClose();
       } else {
-        setPreviewError(res.data?.message || 'Failed to register internship batch.');
+        setPreviewError(`Internship Batch Registration Failed: ${res.data?.message || 'Failed to register internship batch.'}`);
       }
     } catch (err) {
-      setPreviewError(err.response?.data?.message || err.message || 'Failed to import internship students.');
+      setPreviewError(`Internship Batch Registration Failed: ${err.response?.data?.message || err.message || 'Failed to import internship students.'}`);
     } finally {
       setImporting(false);
     }
@@ -146,7 +318,10 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
                   <input
                     type="url"
                     value={sheetUrl}
-                    onChange={(e) => setSheetUrl(e.target.value)}
+                    onChange={(e) => {
+                      setSheetUrl(e.target.value);
+                      if (previewError) setPreviewError(null);
+                    }}
                     placeholder="https://docs.google.com/spreadsheets/d/1BxiMVs0XR.../edit#gid=0"
                     disabled={loadingPreview}
                     className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 transition pr-32 font-mono"
@@ -255,49 +430,269 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
                     <Users className="w-3.5 h-3.5 text-emerald-600" />
                     <span>Student Records Preview ({previewData.students?.length || 0})</span>
                   </h3>
-                  <span className="text-[10px] text-slate-500 font-medium">Username Format: Name+Course+SequentialCount</span>
+                  <span className="text-[10px] text-slate-500 font-medium">
+                    Course: <strong>{previewData.detectedCourse}</strong> • Batch: <strong>{previewData.detectedBatchName}</strong>
+                  </span>
                 </div>
 
-                <div className="max-h-72 overflow-y-auto">
+                <div className="max-h-80 overflow-auto">
                   <table className="w-full text-left border-collapse text-xs">
                     <thead>
                       <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 font-bold sticky top-0 z-10">
                         <th className="py-2.5 px-3">#</th>
                         <th className="py-2.5 px-3">Student Name</th>
                         <th className="py-2.5 px-3">Email</th>
-                        <th className="py-2.5 px-3">Proposed Username</th>
-                        <th className="py-2.5 px-3">Fee / Paid / Pending</th>
-                        <th className="py-2.5 px-3">Status</th>
+                        <th className="py-2.5 px-3">College Name</th>
+                        <th className="py-2.5 px-3">Course Name</th>
+                        <th className="py-2.5 px-3">Batch Name</th>
+                        <th className="py-2.5 px-3">Fee</th>
+                        <th className="py-2.5 px-3">Payment Status</th>
+                        <th className="py-2.5 px-3 text-right">Actions</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 text-slate-700">
-                      {previewData.students.map((st, idx) => (
-                        <tr key={idx} className="hover:bg-slate-50/70 transition">
-                          <td className="py-2 px-3 text-slate-400 font-mono text-[11px]">{idx + 1}</td>
-                          <td className="py-2 px-3 font-semibold text-slate-900">{st.studentName || '—'}</td>
-                          <td className="py-2 px-3 text-slate-600 font-mono text-[11px]">{st.email || '—'}</td>
-                          <td className="py-2 px-3 font-mono text-emerald-700 font-bold text-[11px]">
-                            {st.proposedUsername}
-                          </td>
-                          <td className="py-2 px-3 text-[11px] font-mono">
-                            ₹{st.fee} / <span className="text-emerald-700 font-bold">₹{st.paidAmount}</span> / <span className="text-amber-700">₹{st.pendingAmount}</span>
-                          </td>
-                          <td className="py-2 px-3">
-                            <span className={`inline-block px-2 py-0.5 rounded-full text-[10px] font-bold ${
-                              st.paymentStatus === 'Fully Paid'
-                                ? 'bg-emerald-100 text-emerald-800'
-                                : st.paymentStatus === 'Partially Paid'
-                                ? 'bg-amber-100 text-amber-800'
-                                : 'bg-slate-100 text-slate-700'
-                            }`}>
-                              {st.paymentStatus}
-                            </span>
-                          </td>
-                        </tr>
-                      ))}
+                      {previewData.students.map((st, idx) => {
+                        const isEditing = editingRowIdx === idx;
+                        const rowCollege = st.collegeName || st.college || '—';
+                        const rowCourse = st.courseName || previewData.detectedCourse || 'Not Assigned';
+                        const rowBatch = st.batchName || previewData.detectedBatchName || 'Not Assigned';
+                        const rowStatus =
+                          st.displayPaymentStatus ||
+                          (st.paymentStatus === 'Fully Paid' ? 'Paid' : st.paymentStatus || 'Unpaid');
+                        return (
+                          <tr key={st.studentId || idx} className="hover:bg-slate-50/70 transition">
+                            <td className="py-2 px-3 text-slate-400 font-mono text-[11px]">{idx + 1}</td>
+                            <td className="py-2 px-3 font-semibold text-slate-900">
+                              {isEditing ? (
+                                <input
+                                  value={editRowForm.studentName}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, studentName: e.target.value })}
+                                  className="w-full min-w-[120px] px-2 py-1 rounded border border-emerald-400 bg-white text-xs"
+                                />
+                              ) : (
+                                st.studentName || '—'
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-slate-600 font-mono text-[11px]">
+                              {isEditing ? (
+                                <input
+                                  type="email"
+                                  value={editRowForm.email}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, email: e.target.value })}
+                                  className="w-full min-w-[150px] px-2 py-1 rounded border border-emerald-400 bg-white text-xs font-mono"
+                                />
+                              ) : (
+                                st.email || '—'
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-slate-700">
+                              {isEditing ? (
+                                <input
+                                  value={editRowForm.collegeName}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, collegeName: e.target.value })}
+                                  className="w-full min-w-[130px] px-2 py-1 rounded border border-emerald-400 bg-white text-xs"
+                                />
+                              ) : (
+                                rowCollege
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-slate-800 font-medium">
+                              {isEditing ? (
+                                <input
+                                  value={editRowForm.courseName}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, courseName: e.target.value })}
+                                  className="w-full min-w-[110px] px-2 py-1 rounded border border-emerald-400 bg-white text-xs"
+                                />
+                              ) : (
+                                rowCourse
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-slate-700 font-medium">
+                              {isEditing ? (
+                                <input
+                                  value={editRowForm.batchName}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, batchName: e.target.value })}
+                                  className="w-full min-w-[140px] px-2 py-1 rounded border border-emerald-400 bg-white text-xs"
+                                />
+                              ) : (
+                                rowBatch
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-[11px] font-mono font-semibold text-slate-800">
+                              {isEditing ? (
+                                <input
+                                  type="number"
+                                  min={0}
+                                  value={editRowForm.fee}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, fee: e.target.value })}
+                                  className="w-20 px-2 py-1 rounded border border-emerald-400 bg-white text-xs font-mono"
+                                />
+                              ) : (
+                                `₹${st.fee ?? 0}`
+                              )}
+                            </td>
+                            <td className="py-2 px-3">
+                              {isEditing ? (
+                                <select
+                                  value={editRowForm.paymentStatus}
+                                  onChange={(e) => setEditRowForm({ ...editRowForm, paymentStatus: e.target.value })}
+                                  className="px-2 py-1 rounded border border-emerald-400 bg-white text-xs font-semibold"
+                                >
+                                  <option value="Paid">Paid</option>
+                                  <option value="Unpaid">Unpaid</option>
+                                  <option value="Partially Paid">Partially Paid</option>
+                                </select>
+                              ) : (
+                                <span className={`inline-block px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
+                                  rowStatus === 'Paid' || rowStatus === 'Fully Paid'
+                                    ? 'bg-emerald-100 text-emerald-800'
+                                    : rowStatus === 'Partially Paid'
+                                    ? 'bg-amber-100 text-amber-800'
+                                    : 'bg-slate-100 text-slate-700'
+                                }`}>
+                                  {rowStatus === 'Fully Paid' ? 'Paid' : rowStatus}
+                                </span>
+                              )}
+                            </td>
+                            <td className="py-2 px-3 text-right whitespace-nowrap">
+                              {isEditing ? (
+                                <div className="inline-flex items-center gap-1.5">
+                                  <button
+                                    type="button"
+                                    disabled={savingRow}
+                                    onClick={() => handleSaveEditRow(idx)}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold cursor-pointer"
+                                  >
+                                    {savingRow ? 'Saving...' : 'Save'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={handleCancelEditRow}
+                                    className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold cursor-pointer"
+                                  >
+                                    Cancel
+                                  </button>
+                                </div>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => handleStartEditRow(idx, st)}
+                                  className="px-2.5 py-1 rounded-lg bg-purple-50 hover:bg-purple-100 text-purple-700 text-[11px] font-bold transition cursor-pointer"
+                                >
+                                  Edit
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
+              </div>
+
+              {/* Custom Report Builder & Export PDF */}
+              <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div>
+                    <h4 className="text-xs font-black uppercase tracking-wider text-slate-800">Custom Report & PDF Export</h4>
+                    <p className="text-[11px] text-slate-500">Preview & export a formatted multi-page PDF from the fetched Google Sheet data.</p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowReportPreview((v) => !v)}
+                      className="px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-100 cursor-pointer"
+                    >
+                      {showReportPreview ? 'Hide Report Preview' : 'Preview Report'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportReportPdf}
+                      disabled={exportingPdf}
+                      className="px-3.5 py-1.5 rounded-lg bg-purple-600 hover:bg-purple-700 disabled:opacity-50 text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer"
+                    >
+                      {exportingPdf ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileText className="w-3.5 h-3.5" />}
+                      <span>{exportingPdf ? 'Generating PDF...' : 'Export PDF'}</span>
+                    </button>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={reportTitle}
+                    onChange={(e) => setReportTitle(e.target.value)}
+                    placeholder="Custom Report Title"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                  />
+                  <input
+                    type="text"
+                    value={reportDateRange}
+                    onChange={(e) => setReportDateRange(e.target.value)}
+                    placeholder="Report Date Range (e.g. 25.11.2026 - 10.12.2026)"
+                    className="w-full px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold text-slate-800"
+                  />
+                </div>
+                {showReportPreview && (
+                  <div className="bg-white border border-slate-200 rounded-xl p-3 text-xs space-y-2.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-2">
+                      <div>
+                        <div className="font-black text-slate-900">{reportTitle}</div>
+                        <div className="text-[11px] text-slate-500">
+                          Course: <strong>{previewData.detectedCourse}</strong> | Batch: <strong>{previewData.detectedBatchName}</strong>
+                          {previewData.detectedCollegeName ? <> | College: <strong>{previewData.detectedCollegeName}</strong></> : null}
+                          {' '}| Date Range: <strong>{reportDateRange}</strong>
+                        </div>
+                      </div>
+                      <span className="text-[11px] text-slate-600 font-mono">
+                        Students: <strong>{previewData.students.length}</strong> | Total Fee: <strong>₹{previewData.students.reduce((s, st) => s + Number(st.fee || 0), 0).toLocaleString('en-IN')}</strong>
+                      </span>
+                    </div>
+                    <div className="max-h-48 overflow-auto border border-slate-100 rounded-lg">
+                      <table className="w-full text-left border-collapse text-[11px]">
+                        <thead>
+                          <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 font-bold">
+                            <th className="py-1.5 px-2">Student Name</th>
+                            <th className="py-1.5 px-2">Email</th>
+                            <th className="py-1.5 px-2">College Name</th>
+                            <th className="py-1.5 px-2">Course Name</th>
+                            <th className="py-1.5 px-2">Batch Name</th>
+                            <th className="py-1.5 px-2">Fee</th>
+                            <th className="py-1.5 px-2">Payment Status</th>
+                          </tr>
+                        </thead>
+                        <tbody className="divide-y divide-slate-100">
+                          {previewData.students.map((st, i) => {
+                            const statusTxt =
+                              st.displayPaymentStatus ||
+                              (st.paymentStatus === 'Fully Paid' ? 'Paid' : st.paymentStatus || 'Unpaid');
+                            return (
+                              <tr key={i}>
+                                <td className="py-1.5 px-2 font-semibold">{st.studentName || '—'}</td>
+                                <td className="py-1.5 px-2 font-mono">{st.email || '—'}</td>
+                                <td className="py-1.5 px-2">{st.collegeName || st.college || '—'}</td>
+                                <td className="py-1.5 px-2">{st.courseName || previewData.detectedCourse || '—'}</td>
+                                <td className="py-1.5 px-2">{st.batchName || previewData.detectedBatchName || '—'}</td>
+                                <td className="py-1.5 px-2 font-mono">₹{st.fee ?? 0}</td>
+                                <td className="py-1.5 px-2">
+                                  <span className={`px-2 py-0.5 rounded-full font-bold text-[10px] ${
+                                    statusTxt === 'Paid'
+                                      ? 'bg-emerald-100 text-emerald-800'
+                                      : statusTxt === 'Partially Paid'
+                                      ? 'bg-amber-100 text-amber-800'
+                                      : 'bg-slate-100 text-slate-700'
+                                  }`}>
+                                    {statusTxt}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Confirm Import Action Card */}
@@ -339,7 +734,7 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
                 </div>
                 <h3 className="text-xl font-black">Internship Batch Created Successfully!</h3>
                 <p className="text-xs text-white/90 max-w-md mx-auto">
-                  Batch Code: <strong className="font-mono bg-white/20 px-2 py-0.5 rounded">{importSuccess.batch?.batchCode}</strong>
+                  Batch: <strong className="font-mono bg-white/20 px-2 py-0.5 rounded">{importSuccess.batch?.batchName || importSuccess.batch?.batchCode}</strong>
                   <br />
                   {importSuccess.registeredCount} student account(s) registered with sequential usernames.
                 </p>

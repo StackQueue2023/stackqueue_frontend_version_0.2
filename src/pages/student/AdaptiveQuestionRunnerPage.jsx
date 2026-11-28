@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
+import MarkdownRenderer from '../../components/common/MarkdownRenderer';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -477,9 +478,9 @@ export default function AdaptiveQuestionRunnerPage() {
           <h3 className="text-xl font-black text-slate-900 leading-snug">
             {q.title}
           </h3>
-          <p className="text-sm text-slate-700 leading-relaxed whitespace-pre-line font-medium bg-slate-50/70 p-4 rounded-2xl border border-slate-200/50">
-            {q.problemStatement}
-          </p>
+          <div className="bg-slate-50/70 p-4 sm:p-5 rounded-2xl border border-slate-200/60">
+            <MarkdownRenderer content={q.problemStatement} />
+          </div>
         </div>
 
         {/* ─────────────────────────────────────────────────────────────

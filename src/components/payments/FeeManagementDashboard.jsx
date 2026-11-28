@@ -256,50 +256,6 @@ export default function FeeManagementDashboard({ showHeader = true }) {
         </div>
       </div>
 
-      {/* 2. Monthly Collection Report */}
-      <div className="bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 space-y-3">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-blue-200 pb-3">
-          <div>
-            <h3 className="text-sm font-black text-slate-900 flex items-center space-x-1.5">
-              <FileSpreadsheet className="w-4 h-4 text-blue-800" />
-              <span>Monthly Collection Report</span>
-            </h3>
-            <p className="text-[11px] text-slate-500">
-              Aggregated monthly collections, pending dues, and billing reconciliation.
-            </p>
-          </div>
-          <span className="text-xs font-bold text-blue-800 bg-white px-3 py-1 rounded-full border border-blue-200">
-            Automated Billing Cycle: Monthly (₹2,000)
-          </span>
-        </div>
-
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3 pt-1">
-          {monthlyReports.map((report, idx) => (
-            <div key={idx} className="bg-white border border-slate-200 rounded-2xl p-3.5 space-y-2">
-              <span className="text-xs font-black text-slate-800">{report.month}</span>
-              <div className="space-y-1 text-[11px]">
-                <div className="flex justify-between text-slate-500">
-                  <span>Collected:</span>
-                  <strong className="text-emerald-600 font-mono">₹{report.collected.toLocaleString('en-IN')}</strong>
-                </div>
-                <div className="flex justify-between text-slate-500">
-                  <span>Pending:</span>
-                  <strong className="text-amber-600 font-mono">₹{report.pending.toLocaleString('en-IN')}</strong>
-                </div>
-              </div>
-              <div className="w-full bg-slate-200 rounded-full h-1.5 overflow-hidden">
-                <div
-                  className="bg-gradient-to-r from-purple-600 to-pink-500 h-1.5 rounded-full"
-                  style={{
-                    width: `${Math.min(100, Math.round((report.collected / (report.expected || 1)) * 100))}%`
-                  }}
-                />
-              </div>
-            </div>
-          ))}
-        </div>
-      </div>
-
       {/* 3. Student Fee Ledger & Collections Table */}
       <div className="bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 space-y-4">
         {/* Table Controls */}

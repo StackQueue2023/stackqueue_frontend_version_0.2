@@ -250,12 +250,10 @@ export default function AdminLmsManagementPage() {
         setTutors(tutorList);
       }
 
-      if (courseRes.status === 'fulfilled' && courseRes.value?.data?.success && Array.isArray(courseRes.value.data.data) && courseRes.value.data.data.length > 0) {
+      if (courseRes.status === 'fulfilled' && courseRes.value?.data?.success && Array.isArray(courseRes.value.data.data)) {
         setCourses(courseRes.value.data.data);
       } else {
-        api.get('/admin/domain-management/courses').then(fb => {
-          if (fb.data?.success) setCourses(fb.data.data || []);
-        }).catch(() => {});
+        setCourses([]);
       }
 
       loadDirectoryFilterOptions();
@@ -511,6 +509,17 @@ export default function AdminLmsManagementPage() {
     }
   };
 
+  const refreshCourses = async () => {
+    try {
+      const res = await api.get('/lms/courses');
+      if (res.data?.success && Array.isArray(res.data.data)) {
+        setCourses(res.data.data);
+      }
+    } catch (e) {
+      console.warn('refreshCourses error:', e);
+    }
+  };
+
   useEffect(() => {
     loadAllData();
   }, []);
@@ -518,6 +527,16 @@ export default function AdminLmsManagementPage() {
   // Handle Student Creation / Extra Course Assignment
   const handleCreateStudent = async (e) => {
     e.preventDefault();
+
+    if (courses.length === 0) {
+      setFeedback({ type: 'error', message: 'Please create a course before adding students.' });
+      return;
+    }
+
+    if (!studentForm.courseId) {
+      setFeedback({ type: 'error', message: 'Course selection is mandatory. Please select an existing course.' });
+      return;
+    }
 
     if (idCourseMismatchWarning) {
       setFeedback({ type: 'error', message: idCourseMismatchWarning });
@@ -1223,6 +1242,30 @@ export default function AdminLmsManagementPage() {
               </div>
             </div>
 
+            {courses.length === 0 ? (
+              <div className="bg-amber-50/90 border-2 border-amber-300 rounded-2xl p-6 text-center space-y-3.5 my-auto">
+                <div className="w-12 h-12 mx-auto rounded-full bg-amber-100 flex items-center justify-center text-amber-600 text-xl font-bold shadow-xs">
+                  ⚠️
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-sm font-black text-amber-900">
+                    Please create a course before adding students.
+                  </h3>
+                  <p className="text-xs text-amber-700 max-w-sm mx-auto">
+                    Students can only be registered after at least one valid course exists in MongoDB. Please create a course first in Course Management.
+                  </p>
+                </div>
+                <div className="pt-2">
+                  <a
+                    href="/admin/courses"
+                    className="inline-flex items-center gap-1.5 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-xs font-bold rounded-xl shadow-md hover:from-purple-700 hover:to-indigo-700 transition cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5" />
+                    <span>Go to Course Management</span>
+                  </a>
+                </div>
+              </div>
+            ) : (
             <form onSubmit={handleCreateStudent} className="space-y-3">
               {/* Mandatory Student Type Classification */}
               {!studentForm.isExistingStudent && (
@@ -1616,12 +1659,13 @@ export default function AdminLmsManagementPage() {
                     )}
                   </div>
                   <select
-                    required={studentForm.studentCategory !== 'TRAINING_TEMPORARY'}
+                    required
                     value={studentForm.courseId}
                     onChange={(e) => handleCourseSelected(e.target.value)}
+                    onFocus={refreshCourses}
                     className="w-full text-xs bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500 focus:outline-none"
                   >
-                    <option value="">Select Course / Domain</option>
+                    <option value="">-- Choose Existing Course * --</option>
                     {courses.map((c) => (
                       <option key={c._id} value={c._id}>
                         {c.title} {c.coursePrefix ? `(${c.coursePrefix})` : ''}
@@ -1647,6 +1691,26 @@ export default function AdminLmsManagementPage() {
                     ))}
                   </select>
                 </div>
+
+                {/* Selected Course Information & Syllabus Badge */}
+                {studentForm.courseId && courses.find(c => c._id === studentForm.courseId) && (
+                  <div className="col-span-2 bg-gradient-to-r from-purple-50 via-indigo-50 to-pink-50 border border-purple-200/90 rounded-2xl p-3 text-xs space-y-2 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <span className="font-black text-purple-900 flex items-center gap-1.5">
+                        <span>📚</span>
+                        <span>{courses.find(c => c._id === studentForm.courseId)?.title}</span>
+                      </span>
+                      <span className="text-[10px] font-extrabold text-purple-700 bg-white px-2.5 py-0.5 rounded-full border border-purple-200 uppercase font-mono">
+                        {courses.find(c => c._id === studentForm.courseId)?.category || courses.find(c => c._id === studentForm.courseId)?.domain || 'Course'}
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2 text-[11px] text-slate-700 pt-1.5 border-t border-purple-200/60">
+                      <div><span className="text-slate-400 font-medium">Duration:</span> <strong className="text-slate-800">{studentForm.courseDurationText || '12 Weeks'}</strong></div>
+                      <div><span className="text-slate-400 font-medium">Total Hours:</span> <strong className="text-slate-800">{studentForm.totalHours || 120} hrs</strong></div>
+                      <div><span className="text-slate-400 font-medium">Monthly Fee:</span> <strong className="text-purple-700 font-black">₹{studentForm.monthlyFee || 2000}</strong></div>
+                    </div>
+                  </div>
+                )}
               </div>
 
               {/* Temporary Training Metadata OR Fee & Down Payment Management */}
@@ -1888,6 +1952,7 @@ export default function AdminLmsManagementPage() {
                 </span>
               </button>
             </form>
+            )}
           </div>
 
           {/* Enrolled Students Directory (7 Cols) */}

@@ -134,7 +134,7 @@ export default function AdminQuestionManagerPage() {
 
   const loadCourses = async () => {
     try {
-      const res = await api.get('/admin/domain-management/courses');
+      const res = await api.get('/admin/management/courses');
       if (res.data?.success && Array.isArray(res.data.data)) {
         setCoursesList(res.data.data);
         if (res.data.data.length > 0 && !selectedCourseForGen) {

@@ -187,7 +187,7 @@ export default function RecordPaymentModal({
               </div>
             </div>
 
-            {/* Payment Mode & Transaction ID */}
+            {/* Payment Mode & Payment Date */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <label className="text-xs font-black text-slate-700 uppercase tracking-wider font-mono">
@@ -204,54 +204,21 @@ export default function RecordPaymentModal({
                 >
                   <option value="Cash">Cash</option>
                   <option value="UPI">UPI (Google Pay / PhonePe / Paytm)</option>
-                  <option value="Bank Transfer">Bank Transfer (NEFT / IMPS / RTGS)</option>
-                  <option value="Credit Card">Credit Card</option>
-                  <option value="Debit Card">Debit Card</option>
                 </select>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-xs font-black text-slate-700 uppercase tracking-wider font-mono flex items-center justify-between">
-                  <span>Transaction ID</span>
-                  <span className="text-[10px] text-slate-400 font-normal lowercase">(optional)</span>
+                <label className="text-xs font-black text-slate-700 uppercase tracking-wider font-mono">
+                  Payment Date *
                 </label>
                 <input
-                  type="text"
-                  value={referenceId}
-                  onChange={(e) => setReferenceId(e.target.value)}
-                  placeholder="e.g. UPI/2026/89234"
-                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-mono font-semibold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none"
+                  type="date"
+                  required
+                  value={paymentDate}
+                  onChange={(e) => setPaymentDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none"
                 />
               </div>
-            </div>
-
-            {/* Payment Date */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black text-slate-700 uppercase tracking-wider font-mono">
-                Payment Date *
-              </label>
-              <input
-                type="date"
-                required
-                value={paymentDate}
-                onChange={(e) => setPaymentDate(e.target.value)}
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none"
-              />
-            </div>
-
-            {/* Remarks / Audit Notes */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-black text-slate-700 uppercase tracking-wider font-mono flex items-center justify-between">
-                <span>Remarks / Audit Notes</span>
-                <span className="text-[10px] text-slate-400 font-normal lowercase">(optional)</span>
-              </label>
-              <input
-                type="text"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value)}
-                placeholder="e.g. Collected at front desk / Verified in bank"
-                className="w-full px-3 py-2 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:ring-2 focus:ring-purple-500 focus:outline-none"
-              />
             </div>
 
             {/* Notice info */}

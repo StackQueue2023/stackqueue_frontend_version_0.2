@@ -168,7 +168,7 @@ export const CATEGORY_THEME = {
     buttonOutline: 'bg-white hover:bg-purple-50 text-purple-700 border border-purple-200 hover:border-purple-500 font-bold transition',
     badge: 'bg-purple-50 border border-purple-200 text-purple-700 font-bold',
     badgePill: 'bg-purple-100/80 border border-purple-200 text-purple-700',
-    activeNav: 'bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#9333EA] text-white border-transparent font-bold shadow-sm',
+    activeNav: 'bg-[linear-gradient(110deg,#EC4899,#9333EA)] text-white border-transparent font-bold shadow-sm',
     progressTrack: 'bg-purple-100',
     progressFill: 'bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#9333EA]',
     ring: 'focus:ring-purple-500',
@@ -203,7 +203,6 @@ export function detectRouteCategory(pathname = '') {
     p.includes('/courses') ||
     p.includes('/course') ||
     p.includes('/syllabus') ||
-    p.includes('/batches') ||
     p.includes('/learning-path') ||
     p.includes('/admin/lms') ||
     p.includes('/admin/courses') ||

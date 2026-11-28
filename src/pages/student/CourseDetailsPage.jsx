@@ -224,6 +224,12 @@ function ModuleRow({ mod, domain, onTaskClick, isCompletedCourse, locationQuery 
           )}
           {tasks.map((task, idx) => {
             const clickable = isCompletedCourse || (!isModuleLocked && task.status !== 'locked');
+            const taskNum = task.order || idx + 1;
+            const cleanTitle = String(task.title || '')
+              .replace(/^(?:Task\s*\d+\s*[:—-]\s*)+/i, '')
+              .replace(/\s*\[#\d+\]\s*$/i, '')
+              .trim();
+            const displayTitle = `Task ${taskNum} — ${cleanTitle || task.title}`;
             return (
               <button key={task._id}
                 onClick={() => clickable && onTaskClick(task, mod, reload, tasks)}
@@ -234,11 +240,13 @@ function ModuleRow({ mod, domain, onTaskClick, isCompletedCourse, locationQuery 
                     : (task.status === 'locked' || isModuleLocked) ? <Lock className="w-3 h-3"/>
                     : <span>{idx + 1}</span>}
                 </div>
-                <div className="flex-1 min-w-0">
-                  <p className={`text-xs font-bold truncate ${isModuleLocked || task.status === 'locked' ? 'text-slate-500' : 'text-slate-800'}`}>
-                    Task {task.order}: {task.title}
+                <div className="flex-1 min-w-0 space-y-1">
+                  <p className={`text-xs font-bold truncate leading-snug ${isModuleLocked || task.status === 'locked' ? 'text-slate-500' : 'text-slate-800'}`}>
+                    {displayTitle}
                   </p>
-                  <p className="text-[10px] text-slate-400 capitalize">{task.taskType}</p>
+                  <span className="inline-block text-[10px] font-medium text-slate-500 capitalize">
+                    {task.taskType || 'task'}
+                  </span>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
                   <StatusBadge status={isCompletedCourse ? 'completed' : isModuleLocked ? 'locked' : task.status}/>

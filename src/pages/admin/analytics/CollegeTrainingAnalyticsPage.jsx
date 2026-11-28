@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import api from '../../../api/client';
+import CollegeFinancialManagementHub from '../../../components/college/CollegeFinancialManagementHub';
 import AnalyticsDonutChart from '../../../components/analytics/AnalyticsDonutChart';
 import AnalyticsPeakCard from '../../../components/analytics/AnalyticsPeakCard';
 import AnalyticsKpiCard from '../../../components/analytics/AnalyticsKpiCard';
@@ -19,6 +20,7 @@ import {
 } from 'lucide-react';
 
 export default function CollegeTrainingAnalyticsPage() {
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -168,6 +170,13 @@ export default function CollegeTrainingAnalyticsPage() {
           </div>
         </div>
       </div>
+
+      {/* College Training & Financial System */}
+      <CollegeFinancialManagementHub
+        onOpenCreateBatch={() => navigate('/admin/batches')}
+        onOpenAddCollege={() => navigate('/admin/batches')}
+        onSelectBatchDetails={() => navigate('/admin/batches')}
+      />
 
       {/* 2. Peak Spotlight + KPI Metrics */}
       <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-stretch">

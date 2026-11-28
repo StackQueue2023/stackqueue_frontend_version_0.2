@@ -100,7 +100,7 @@ export default function AdminOffersPage() {
       }
     } catch (err) {
       try {
-        const fallback = await api.get('/admin/domain-management/courses');
+        const fallback = await api.get('/admin/management/courses');
         if (fallback.data.success) setCourses(fallback.data.data || []);
       } catch (e) {
         console.error('Failed to load courses:', e);

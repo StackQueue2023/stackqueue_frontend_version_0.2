@@ -3,7 +3,6 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import EmploymentBadge from '../../components/common/EmploymentBadge';
 import CollegeTrainingSyllabusManager from '../../components/syllabus/CollegeTrainingSyllabusManager';
-import CollegeFinancialManagementHub from '../../components/college/CollegeFinancialManagementHub';
 import {
   GraduationCap, Building2, Users, BookOpen, Calendar, Clock, Plus,
   Search, FileText, CheckCircle2, XCircle, Download, Send, UserCheck,
@@ -17,7 +16,7 @@ export default function BatchAndCollegePage() {
   const navigate = useNavigate();
   const cachedCol = api.peekCache?.('/admin/colleges');
   const cachedBat = api.peekCache?.('/admin/batches?batchType=COLLEGE_TRAINING');
-  const cachedCou = api.peekCache?.('/admin/domain-management/courses');
+  const cachedCou = api.peekCache?.('/admin/management/courses');
   const cachedTut = api.peekCache?.('/admin/tutors');
 
   const [colleges, setColleges] = useState(cachedCol?.data || []);
@@ -40,7 +39,6 @@ export default function BatchAndCollegePage() {
   // Partner Colleges Directory Modal state
   const [isPartnerCollegesModalOpen, setIsPartnerCollegesModalOpen] = useState(false);
   const [collegeSearchTerm, setCollegeSearchTerm] = useState('');
-  const [primaryView, setPrimaryView] = useState('financial-hub'); // 'financial-hub' | 'colleges-directory'
 
   // College Form state (Add & Edit)
   const [editingCollegeId, setEditingCollegeId] = useState(null);
@@ -279,7 +277,7 @@ export default function BatchAndCollegePage() {
       const [colRes, batchRes, courseRes, tutorRes] = await Promise.allSettled([
         api.get('/admin/colleges'),
         api.get('/admin/batches?batchType=COLLEGE_TRAINING'),
-        api.get('/admin/domain-management/courses'),
+        api.get('/admin/management/courses'),
         api.get('/admin/tutors')
       ]);
 
@@ -297,7 +295,7 @@ export default function BatchAndCollegePage() {
         const courseData = courseRes.value.data.data || [];
         setCourses(courseData);
         if (courseData.length > 0 && !bCourseId) {
-          setBCourseId(courseData[0].title);
+          setBCourseId(courseData[0]._id);
         }
       }
       if (tutorRes.status === 'fulfilled' && tutorRes.value?.data?.success) {
@@ -1519,56 +1517,7 @@ export default function BatchAndCollegePage() {
         </div>
       </div>
 
-      {/* VIEW SWITCHER: FINANCIAL & BATCH SYSTEM vs PARTNER COLLEGES DIRECTORY */}
-      <div className="flex items-center justify-between bg-slate-100 p-1.5 rounded-2xl">
-        <div className="flex items-center space-x-2">
-          <button
-            type="button"
-            onClick={() => {
-              setPrimaryView('financial-hub');
-              setSelectedCollegeId(null);
-            }}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition cursor-pointer ${
-              primaryView === 'financial-hub'
-                ? 'bg-white text-blue-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <GraduationCap className="w-4 h-4" />
-            <span>College Training & Financial System</span>
-          </button>
-          <button
-            type="button"
-            onClick={() => setPrimaryView('colleges-directory')}
-            className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center space-x-2 transition cursor-pointer ${
-              primaryView === 'colleges-directory'
-                ? 'bg-white text-purple-700 shadow-sm'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            <Building2 className="w-4 h-4" />
-            <span>Partner Colleges Directory ({colleges.length})</span>
-          </button>
-        </div>
-      </div>
-
-      {primaryView === 'financial-hub' ? (
-        <CollegeFinancialManagementHub
-          onOpenCreateBatch={() => {
-            resetBatchForm();
-            setIsBatchModalOpen(true);
-          }}
-          onOpenAddCollege={() => {
-            resetCollegeForm();
-            setIsCollegeModalOpen(true);
-          }}
-          onSelectBatchDetails={(b) => {
-            openBatchDetails(b._id, 'overview');
-          }}
-        />
-      ) : (
-        <>
-          {/* VIEW LEVEL 1: ALL PARTNER COLLEGES */}
+      {/* VIEW LEVEL 1: ALL PARTNER COLLEGES */}
           {!selectedCollegeId ? (
         <div className="space-y-6">
           {/* Filter & Search Bar for Colleges */}
@@ -2028,8 +1977,6 @@ export default function BatchAndCollegePage() {
             )}
           </div>
         </div>
-      )}
-        </>
       )}
 
       {/* ────────────────────────────────────────────────────────── */}
@@ -2616,19 +2563,26 @@ export default function BatchAndCollegePage() {
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div className="space-y-1">
                     <label className="text-slate-700 font-bold">Assign Course *</label>
-                    <input
-                      type="text"
-                      list="courses-datalist"
-                      value={bCourseId}
-                      onChange={e => setBCourseId(e.target.value)}
-                      placeholder="Type or select course name..."
-                      className="w-full bg-white border border-blue-200 rounded-xl px-3 py-2 text-slate-900 focus:outline-none focus:border-purple-500"
-                    />
-                    <datalist id="courses-datalist">
-                      {courses.map(c => (
-                        <option key={c._id} value={c.title}>{c.title} ({c.category})</option>
-                      ))}
-                    </datalist>
+                    {courses.length === 0 ? (
+                      <div className="p-2.5 bg-amber-50 border border-amber-300 rounded-xl text-xs text-amber-800 font-semibold flex items-center gap-1.5">
+                        <span>⚠️</span>
+                        <span>Please create a course before adding batches.</span>
+                      </div>
+                    ) : (
+                      <select
+                        required
+                        value={bCourseId}
+                        onChange={e => setBCourseId(e.target.value)}
+                        className="w-full bg-white border border-blue-200 rounded-xl px-3 py-2 text-xs font-semibold text-slate-900 focus:outline-none focus:border-purple-500"
+                      >
+                        <option value="">-- Select an Existing Course * --</option>
+                        {courses.map(c => (
+                          <option key={c._id} value={c._id}>
+                            {c.title} {c.category ? `(${c.category})` : ''}
+                          </option>
+                        ))}
+                      </select>
+                    )}
                   </div>
 
                   <div className="space-y-1">

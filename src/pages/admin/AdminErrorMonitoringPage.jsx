@@ -42,6 +42,10 @@ export default function AdminErrorMonitoringPage() {
   // Filters
   const [severityFilter, setSeverityFilter] = useState('ALL');
   const [resolvedFilter, setResolvedFilter] = useState('ALL');
+  const [roleFilter, setRoleFilter] = useState('ALL');
+  const [errorTypeFilter, setErrorTypeFilter] = useState('ALL');
+  const [pageFilter, setPageFilter] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Modals & Action States
@@ -75,6 +79,12 @@ export default function AdminErrorMonitoringPage() {
         limit: 20,
         severity: severityFilter,
         isResolved: resolvedFilter === 'OPEN' ? 'false' : resolvedFilter === 'RESOLVED' ? 'true' : 'ALL',
+        role: roleFilter,
+        errorType: errorTypeFilter,
+        pageName: pageFilter,
+        pageFilter,
+        startDate: dateFilter || undefined,
+        endDate: dateFilter || undefined,
         search: searchQuery
       };
 
@@ -89,7 +99,7 @@ export default function AdminErrorMonitoringPage() {
     } finally {
       setLoading(false);
     }
-  }, [severityFilter, resolvedFilter, searchQuery]);
+  }, [severityFilter, resolvedFilter, roleFilter, errorTypeFilter, pageFilter, dateFilter, searchQuery]);
 
   useEffect(() => {
     fetchLogs(1);
@@ -220,12 +230,8 @@ export default function AdminErrorMonitoringPage() {
               <ShieldAlert className="w-6 h-6" />
             </div>
             <div>
-              <h1 className="text-xl font-black text-slate-900 tracking-tight flex items-center gap-2">
+              <h1 className="text-xl font-black text-slate-900 tracking-tight">
                 Real-Time Backend Error Monitoring
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-white text-emerald-800 border border-emerald-200">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 mr-1.5 animate-ping" />
-                  Live Event Alerting
-                </span>
               </h1>
               <p className="text-xs text-slate-500 mt-0.5">
                 Instant Nodemailer admin alerts, stable fingerprint deduplication, and automated fault recovery.
@@ -236,6 +242,10 @@ export default function AdminErrorMonitoringPage() {
 
         {/* Action Controls */}
         <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex items-center h-[40px] px-3.5 rounded-xl text-xs font-bold bg-white text-[#166534] border border-emerald-200 whitespace-nowrap shrink-0">
+            <span className="w-2 h-2 rounded-full bg-emerald-500 mr-2 animate-ping" />
+            Live Event Alerting
+          </span>
           <button
             onClick={handleTestFrontendAlert}
             disabled={isTestingAlert}
@@ -285,14 +295,14 @@ export default function AdminErrorMonitoringPage() {
       )}
 
       {/* Telemetry Stat Cards */}
-      <div className="grid grid-cols-2 md:grid-cols-5 gap-3.5">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3.5">
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
           <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Total Tracked</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Total Errors</span>
             <Activity className="w-4 h-4 text-slate-500" />
           </div>
           <p className="text-2xl font-black text-slate-900">{summary.totalErrors || 0}</p>
-          <span className="text-[11px] text-slate-500">Persistent error records</span>
+          <span className="text-[11px] text-slate-500">Persistent incidents</span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-red-200 shadow-sm">
@@ -301,34 +311,43 @@ export default function AdminErrorMonitoringPage() {
             <AlertTriangle className="w-4 h-4" />
           </div>
           <p className="text-2xl font-black text-red-600">{summary.criticalErrors || 0}</p>
-          <span className="text-[11px] text-red-600 font-medium">Require immediate review</span>
+          <span className="text-[11px] text-red-600 font-medium">Immediate attention</span>
         </div>
 
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+        <div className="bg-white p-4 rounded-2xl border border-amber-200 shadow-sm">
           <div className="flex items-center justify-between text-amber-500 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">High Severity</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Unresolved</span>
             <AlertTriangle className="w-4 h-4" />
           </div>
-          <p className="text-2xl font-black text-amber-600">{summary.highErrors || 0}</p>
-          <span className="text-[11px] text-amber-600 font-medium">Active degraded states</span>
+          <p className="text-2xl font-black text-amber-600">{summary.unresolvedErrors ?? ((summary.totalErrors || 0) - (summary.resolvedErrors || 0))}</p>
+          <span className="text-[11px] text-amber-600 font-medium">Open across all roles</span>
         </div>
 
         <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
-          <div className="flex items-center justify-between text-slate-400 mb-2">
-            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Pending Alerts</span>
-            <Clock className="w-4 h-4 text-purple-500" />
-          </div>
-          <p className="text-2xl font-black text-purple-700">{summary.pendingAlerts || 0}</p>
-          <span className="text-[11px] text-purple-600 font-medium">Outbox / retrying</span>
-        </div>
-
-        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm col-span-2 md:col-span-1">
           <div className="flex items-center justify-between text-slate-400 mb-2">
             <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Resolved</span>
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
           </div>
           <p className="text-2xl font-black text-emerald-600">{summary.resolvedErrors || 0}</p>
-          <span className="text-[11px] text-emerald-600 font-medium">Addressed by admin</span>
+          <span className="text-[11px] text-emerald-600 font-medium">Auto or admin fixed</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-sm">
+          <div className="flex items-center justify-between text-purple-500 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Recovery Rate</span>
+            <Check className="w-4 h-4" />
+          </div>
+          <p className="text-2xl font-black text-purple-700">{summary.recoverySuccessRate ?? 100}%</p>
+          <span className="text-[11px] text-purple-600 font-medium">Auto-healed: {summary.autoRecoveredCount || 0}</span>
+        </div>
+
+        <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm">
+          <div className="flex items-center justify-between text-slate-400 mb-2">
+            <span className="text-[11px] font-bold uppercase tracking-wider font-mono">Affected Pages</span>
+            <Clock className="w-4 h-4 text-blue-500" />
+          </div>
+          <p className="text-2xl font-black text-blue-700">{summary.affectedPagesCount || 0}</p>
+          <span className="text-[11px] text-slate-500">Pending emails: {summary.pendingAlerts || 0}</span>
         </div>
       </div>
 
@@ -341,11 +360,18 @@ export default function AdminErrorMonitoringPage() {
           <div>
             <h4 className="text-xs font-bold text-sq-gradient flex items-center gap-2">
               LMS Backend API Process
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                healthStatus?.backendApi === 'online' || healthStatus?.status === 'healthy'
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-red-50 text-red-700 border border-red-300'
-              }`}>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                  healthStatus?.backendApi === 'online' || healthStatus?.status === 'healthy'
+                    ? 'bg-emerald-50 text-[#166534] border border-emerald-200'
+                    : 'bg-red-50 text-red-700 border border-red-300'
+                }`}
+                style={
+                  healthStatus?.backendApi === 'online' || healthStatus?.status === 'healthy'
+                    ? { color: '#166534', WebkitTextFillColor: '#166534' }
+                    : { color: '#b91c1c', WebkitTextFillColor: '#b91c1c' }
+                }
+              >
                 {healthStatus?.backendApi === 'online' || healthStatus?.status === 'healthy' ? 'Online (Verified)' : 'Unreachable'}
               </span>
             </h4>
@@ -362,11 +388,18 @@ export default function AdminErrorMonitoringPage() {
           <div>
             <h4 className="text-xs font-bold text-sq-gradient flex items-center gap-2">
               MongoDB Database Connection
-              <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
-                (healthStatus?.mongodb?.connected || healthStatus?.database === 'connected')
-                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                  : 'bg-red-50 text-red-700 border border-red-300'
-              }`}>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                  (healthStatus?.mongodb?.connected || healthStatus?.database === 'connected')
+                    ? 'bg-emerald-50 text-[#166534] border border-emerald-200'
+                    : 'bg-red-50 text-red-700 border border-red-300'
+                }`}
+                style={
+                  (healthStatus?.mongodb?.connected || healthStatus?.database === 'connected')
+                    ? { color: '#166534', WebkitTextFillColor: '#166534' }
+                    : { color: '#b91c1c', WebkitTextFillColor: '#b91c1c' }
+                }
+              >
                 {(healthStatus?.mongodb?.connected || healthStatus?.database === 'connected') ? 'Connected (Verified)' : (healthStatus?.database || 'Disconnected')}
               </span>
             </h4>
@@ -391,26 +424,67 @@ export default function AdminErrorMonitoringPage() {
           />
         </div>
 
-        {/* Severity & Status Dropdowns */}
-        <div className="flex items-center space-x-2.5 w-full md:w-auto">
+        {/* Role, Error Type, Page, Date, Severity & Status Dropdowns */}
+        <div className="flex flex-wrap items-center gap-2 w-full md:w-auto">
           <div className="flex items-center space-x-1.5">
             <Filter className="w-3.5 h-3.5 text-slate-400" />
             <select
-              value={severityFilter}
-              onChange={(e) => setSeverityFilter(e.target.value)}
-              className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
             >
-              <option value="ALL">All Severities</option>
-              <option value="CRITICAL">Critical Only</option>
-              <option value="HIGH">High Only</option>
-              <option value="MEDIUM">Medium Only</option>
+              <option value="ALL">All Roles</option>
+              <option value="admin">Admin</option>
+              <option value="student">Student</option>
+              <option value="tutor">Tutor</option>
+              <option value="public">Public / Auth</option>
             </select>
           </div>
 
           <select
+            value={errorTypeFilter}
+            onChange={(e) => setErrorTypeFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+          >
+            <option value="ALL">All Error Types</option>
+            <option value="React Render Error">React Render</option>
+            <option value="API Server Error">API Error</option>
+            <option value="Request Timeout">Timeout</option>
+            <option value="Network Connection Failure">Network</option>
+            <option value="ReferenceError">ReferenceError</option>
+            <option value="TypeError">TypeError</option>
+          </select>
+
+          <input
+            type="text"
+            placeholder="Filter page..."
+            value={pageFilter}
+            onChange={(e) => setPageFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 w-32 focus:outline-none"
+          />
+
+          <input
+            type="date"
+            value={dateFilter}
+            onChange={(e) => setDateFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+          />
+
+          <select
+            value={severityFilter}
+            onChange={(e) => setSeverityFilter(e.target.value)}
+            className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+          >
+            <option value="ALL">All Severities</option>
+            <option value="CRITICAL">Critical Only</option>
+            <option value="HIGH">High Only</option>
+            <option value="MEDIUM">Medium Only</option>
+          </select>
+
+          <select
             value={resolvedFilter}
             onChange={(e) => setResolvedFilter(e.target.value)}
-            className="bg-white border border-slate-200 rounded-xl px-3 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
+            className="bg-white border border-slate-200 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-slate-700 focus:outline-none"
           >
             <option value="ALL">All Issues</option>
             <option value="OPEN">Unresolved / Open</option>

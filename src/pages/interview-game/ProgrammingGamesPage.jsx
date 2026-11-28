@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
+import MarkdownRenderer from '../../components/common/MarkdownRenderer';
 import {
   Code2,
   Lock,
@@ -35,6 +36,7 @@ const DOMAIN_CONFIGS = [
 
 export default function ProgrammingGamesPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [questions, setQuestions] = useState([]);
   const [loading, setLoading] = useState(true);
   const [dynamicDomains, setDynamicDomains] = useState([]);
@@ -79,21 +81,25 @@ export default function ProgrammingGamesPage() {
       const domains = domRes.data?.domains || [];
       setDynamicDomains(domains);
 
-      const assignedDom = domRes.data?.studentDomain || null;
-      setStudentDomain(assignedDom);
+      const urlCourseId = searchParams.get('courseId');
+      const urlDomain = searchParams.get('domain');
 
-      // Determine initial active domain
-      let activeDom = assignedDom;
-      if (!activeDom && domains.length > 0) {
-        // Find domain with questions
-        const withQ = domains.find(d => d.arenaQuestionsCount > 0);
-        activeDom = withQ ? withQ.key : domains[0].key;
-      }
+      const matchedFromUrl = domains.find(d =>
+        (urlCourseId && String(d.courseId) === String(urlCourseId)) ||
+        (urlDomain && d.key === urlDomain)
+      );
+      const matchedFromStudent = domains.find(d =>
+        (domRes.data?.enrolledCourse?.id && String(d.courseId) === String(domRes.data.enrolledCourse.id)) ||
+        (domRes.data?.studentDomain && d.key === domRes.data.studentDomain)
+      );
+      const chosen = matchedFromUrl || matchedFromStudent || domains.find(d => d.arenaQuestionsCount > 0) || domains[0] || null;
 
-      if (activeDom) {
-        setSelectedDomain(activeDom);
-        await loadQuestionsForDomain(activeDom);
+      if (chosen) {
+        setSelectedDomain(chosen.key);
+        setSearchParams({ courseId: String(chosen.courseId || ''), domain: chosen.key }, { replace: true });
+        await loadQuestionsForDomain(chosen.key, chosen.courseId);
       } else {
+        setSelectedDomain('all');
         setNeedsDomainSelection(true);
       }
 
@@ -110,10 +116,12 @@ export default function ProgrammingGamesPage() {
     }
   };
 
-  const loadQuestionsForDomain = async (domainKey) => {
+  const loadQuestionsForDomain = async (domainKey, courseId = null) => {
     try {
       setLoading(true);
-      const qRes = await interviewApi.getQuestions({ domain: domainKey });
+      const matched = (dynamicDomains || []).find(d => d.key === domainKey);
+      const resolvedCourseId = courseId || matched?.courseId || undefined;
+      const qRes = await interviewApi.getQuestions({ domain: domainKey, courseId: resolvedCourseId });
       if (qRes.data?.needsDomainSelection) {
         setNeedsDomainSelection(true);
         setQuestions([]);
@@ -130,12 +138,16 @@ export default function ProgrammingGamesPage() {
     }
   };
 
-  const handleSelectDomain = async (domainKey) => {
+  const handleSelectDomain = async (domainKey, courseId = null) => {
     setSelectedDomain(domainKey);
+    setSelectedDifficulty('all');
+    setSelectedLevel('all');
+    setSearchQuery('');
     setNeedsDomainSelection(false);
-    await loadQuestionsForDomain(domainKey);
+    setSearchParams({ courseId: String(courseId || ''), domain: domainKey });
+    await loadQuestionsForDomain(domainKey, courseId);
     // Persist choice for student
-    interviewApi.selectDomain({ domain: domainKey }).catch(() => {});
+    interviewApi.selectDomain({ domain: domainKey, courseId }).catch(() => {});
   };
 
   // Dynamic domain configurations loaded from database with strict deduplication & merged counts
@@ -150,6 +162,7 @@ export default function ProgrammingGamesPage() {
       if (!map.has(normKey)) {
         map.set(normKey, {
           key: normKey,
+          courseId: d.courseId || null,
           title: d.label || d.title || normKey.toUpperCase(),
           icon: getDomainIcon(normKey),
           count: qCount,
@@ -342,9 +355,9 @@ export default function ProgrammingGamesPage() {
               <h3 className="text-base font-bold text-slate-900 mt-0.5">
                 Q{dailyChallenge.question.questionNumber}: {dailyChallenge.question.title}
               </h3>
-              <p className="text-xs text-slate-600 line-clamp-1 mt-0.5">
-                {dailyChallenge.question.problemStatement}
-              </p>
+              <div className="text-xs text-slate-600 line-clamp-1 mt-0.5">
+                <MarkdownRenderer content={dailyChallenge.question.problemStatement} compact />
+              </div>
             </div>
           </div>
 
@@ -374,6 +387,12 @@ export default function ProgrammingGamesPage() {
         </div>
 
         {/* Domain Cards Grid */}
+        {displayDomains.length === 0 ? (
+          <div className="p-6 rounded-2xl bg-slate-50 border border-dashed border-slate-300 text-center space-y-1">
+            <p className="text-sm font-bold text-slate-700">No Active Assigned Courses Found</p>
+            <p className="text-xs text-slate-500">Contact your administrator to enroll in an active course to unlock Interview Arena challenges.</p>
+          </div>
+        ) : (
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-3">
           {displayDomains.map((d) => {
             const isSelected = selectedDomain && d.key && (
@@ -383,20 +402,30 @@ export default function ProgrammingGamesPage() {
 
             return (
               <button
-                key={d.key}
-                onClick={() => handleSelectDomain(d.key)}
+                key={d.courseId || d.key}
+                onClick={() => handleSelectDomain(d.key, d.courseId)}
                 title={d.title}
-                className={`flex flex-col items-center justify-between p-4 rounded-2xl border text-center transition-all relative overflow-hidden group cursor-pointer ${ isSelected ? 'bg-white text-sq-gradient border-purple-600 shadow-md ring-2 ring-purple-500/30 scale-[1.02] border' : 'bg-white border-slate-200 hover:border-purple-400 text-slate-700 hover:bg-white shadow-xs' }`}
+                className={`flex flex-col items-center justify-between p-4 rounded-2xl border text-center transition-all relative overflow-hidden group cursor-pointer ${ isSelected ? 'bg-white border-purple-600 shadow-md ring-2 ring-purple-500/30 scale-[1.02]' : 'bg-white border-slate-200 hover:border-purple-400 text-slate-700 hover:bg-white shadow-xs' }`}
               >
                 <div className="text-2xl mb-1 group-hover:scale-110 transition-transform">{d.icon}</div>
-                <div className="text-xs font-black tracking-tight">{d.title}</div>
-                <div className={`text-[10px] font-bold mt-1.5 px-2.5 py-0.5 rounded-full border ${ isSelected ? 'bg-white border-purple-300 text-[#9333EA]' : 'bg-white border-slate-200 text-slate-600' }`}>
+                <div className={`text-xs font-black tracking-tight ${isSelected ? 'text-purple-900' : 'text-slate-800'}`}>{d.title}</div>
+                <div
+                  className="text-[10px] mt-1.5 px-2.5 py-0.5 rounded-full border"
+                  style={{
+                    backgroundColor: '#F3E8FF',
+                    color: '#6D28D9',
+                    WebkitTextFillColor: '#6D28D9',
+                    borderColor: '#E9D5FF',
+                    fontWeight: 700
+                  }}
+                >
                   {d.count} Qs
                 </div>
               </button>
             );
           })}
         </div>
+        )}
       </div>
 
       {/* Needs Domain Selection Notice */}
@@ -446,7 +475,7 @@ export default function ProgrammingGamesPage() {
               onClick={() => setSelectedDomain('all')}
               className="px-3 py-1.5 bg-white hover:bg-white text-purple-700 rounded-xl text-xs transition border border-purple-200 font-bold flex items-center gap-1"
             >
-              Domain: {DOMAIN_CONFIGS.find(d => d.key === selectedDomain)?.title || selectedDomain} ✕
+              Domain: {displayDomains.find(d => d.key === selectedDomain)?.category || displayDomains.find(d => d.key === selectedDomain)?.title || selectedDomain} ✕
             </button>
           )}
 
@@ -544,9 +573,9 @@ export default function ProgrammingGamesPage() {
                     {q.title}
                   </h3>
 
-                  <p className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
-                    {q.problemStatement}
-                  </p>
+                  <div className="text-xs text-slate-500 line-clamp-2 leading-relaxed">
+                    <MarkdownRenderer content={q.problemStatement} compact />
+                  </div>
                 </div>
 
                 {/* Footer Meta */}

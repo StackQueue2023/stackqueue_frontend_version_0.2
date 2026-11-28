@@ -142,15 +142,15 @@ export default function AdminDashboard() {
               badge: 'Projects'
             },
             {
-              to: '/admin/domain-management',
-              title: 'Domain Management',
-              desc: 'Manage Courses, Internships & Capstone Projects catalog',
+              to: '/admin/courses',
+              title: 'Course Management',
+              desc: 'Manage Courses, Syllabus Modules & AI Question Generation',
               icon: Layers,
               color: 'text-[#9333EA]',
               cardBg: 'bg-white border-purple-200 hover:border-[#E02B91]/60',
               iconBg: 'bg-white',
               border: 'border-purple-200',
-              badge: 'Catalog'
+              badge: 'Courses'
             },
             {
               to: '/admin/lms',

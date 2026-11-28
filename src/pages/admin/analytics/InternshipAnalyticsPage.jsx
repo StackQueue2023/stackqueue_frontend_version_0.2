@@ -24,14 +24,18 @@ export default function InternshipAnalyticsPage() {
   // Drill-down filters
   const [selectedInternshipFilter, setSelectedInternshipFilter] = useState('All');
   const [selectedDomainFilter, setSelectedDomainFilter] = useState('All');
+  const [selectedCollegeFilter, setSelectedCollegeFilter] = useState('All');
+  const [selectedBatchFilter, setSelectedBatchFilter] = useState('All');
   const [selectedStatusFilter, setSelectedStatusFilter] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const fetchAnalytics = async () => {
     try {
       const params = {};
-      if (selectedInternshipFilter !== 'All') params.internshipId = selectedInternshipFilter;
+      if (selectedInternshipFilter !== 'All') params.courseName = selectedInternshipFilter;
       if (selectedDomainFilter !== 'All') params.domain = selectedDomainFilter;
+      if (selectedCollegeFilter !== 'All') params.college = selectedCollegeFilter;
+      if (selectedBatchFilter !== 'All') params.batchName = selectedBatchFilter;
       if (selectedStatusFilter !== 'All') params.status = selectedStatusFilter;
 
       const res = await api.get('/admin/analytics/internships', { params });
@@ -48,7 +52,7 @@ export default function InternshipAnalyticsPage() {
 
   useEffect(() => {
     fetchAnalytics();
-  }, [selectedInternshipFilter, selectedDomainFilter, selectedStatusFilter]);
+  }, [selectedInternshipFilter, selectedDomainFilter, selectedCollegeFilter, selectedBatchFilter, selectedStatusFilter]);
 
   const handleRefresh = () => {
     setRefreshing(true);
@@ -58,6 +62,8 @@ export default function InternshipAnalyticsPage() {
   const handleClearFilters = () => {
     setSelectedInternshipFilter('All');
     setSelectedDomainFilter('All');
+    setSelectedCollegeFilter('All');
+    setSelectedBatchFilter('All');
     setSelectedStatusFilter('All');
     setSearchQuery('');
   };
@@ -79,7 +85,8 @@ export default function InternshipAnalyticsPage() {
     internshipDistribution = [],
     domainDistribution = [],
     statusDistribution = [],
-    studentRows = []
+    studentRows = [],
+    filters: apiFilters = {}
   } = data || {};
 
   // Formatted Donut Chart data for top internships
@@ -96,7 +103,9 @@ export default function InternshipAnalyticsPage() {
     return (
       s.name?.toLowerCase().includes(q) ||
       s.studentId?.toLowerCase().includes(q) ||
-      s.internshipTitle?.toLowerCase().includes(q) ||
+      s.courseName?.toLowerCase().includes(q) ||
+      s.collegeName?.toLowerCase().includes(q) ||
+      s.batchName?.toLowerCase().includes(q) ||
       s.email?.toLowerCase().includes(q)
     );
   });
@@ -104,6 +113,8 @@ export default function InternshipAnalyticsPage() {
   const hasActiveFilters =
     selectedInternshipFilter !== 'All' ||
     selectedDomainFilter !== 'All' ||
+    selectedCollegeFilter !== 'All' ||
+    selectedBatchFilter !== 'All' ||
     selectedStatusFilter !== 'All' ||
     searchQuery.trim() !== '';
 
@@ -272,13 +283,13 @@ export default function InternshipAnalyticsPage() {
           onSearchChange={setSearchQuery}
           filters={[
             {
-              key: 'internship',
-              label: 'Track',
+              key: 'course',
+              label: 'Course',
               value: selectedInternshipFilter,
               onChange: setSelectedInternshipFilter,
               options: [
-                { label: 'All Tracks', value: 'All' },
-                ...internshipDistribution.slice(0, 15).map(i => ({ label: i.title, value: i.internshipId }))
+                { label: 'All Courses', value: 'All' },
+                ...(apiFilters.courses || internshipDistribution.map(i => i.title)).map(c => ({ label: c, value: c }))
               ]
             },
             {
@@ -288,25 +299,46 @@ export default function InternshipAnalyticsPage() {
               onChange: setSelectedDomainFilter,
               options: [
                 { label: 'All Domains', value: 'All' },
-                ...domainDistribution.map(d => ({ label: d.name, value: d.name }))
+                ...(apiFilters.domains || domainDistribution.map(d => d.name)).map(d => ({ label: d, value: d }))
+              ]
+            },
+            {
+              key: 'college',
+              label: 'College',
+              value: selectedCollegeFilter,
+              onChange: setSelectedCollegeFilter,
+              options: [
+                { label: 'All Colleges', value: 'All' },
+                ...(apiFilters.colleges || []).map(c => ({ label: c, value: c }))
+              ]
+            },
+            {
+              key: 'batch',
+              label: 'Batch',
+              value: selectedBatchFilter,
+              onChange: setSelectedBatchFilter,
+              options: [
+                { label: 'All Batches', value: 'All' },
+                ...(apiFilters.batches || []).map(b => ({ label: b, value: b }))
               ]
             },
             {
               key: 'status',
-              label: 'Status',
+              label: 'Payment',
               value: selectedStatusFilter,
               onChange: setSelectedStatusFilter,
               options: [
-                { label: 'All Statuses', value: 'All' },
-                { label: 'Active', value: 'Active' },
-                { label: 'Completed', value: 'Completed' }
+                { label: 'All Payment', value: 'All' },
+                { label: 'Paid', value: 'Paid' },
+                { label: 'Unpaid', value: 'Unpaid' },
+                { label: 'Partially Paid', value: 'Partially Paid' }
               ]
             }
           ]}
           onClearFilters={handleClearFilters}
           hasActiveFilters={hasActiveFilters}
           totalRecords={filteredStudents.length}
-          recordLabel="Fellows"
+          recordLabel="Students"
         />
 
         {/* Student Records Grid */}
@@ -315,61 +347,63 @@ export default function InternshipAnalyticsPage() {
             <table className="w-full text-left text-xs border-collapse">
               <thead>
                 <tr className="border-b border-emerald-100 bg-white text-slate-500 font-mono text-[10px] uppercase tracking-wider">
-                  <th className="py-3 px-4 font-bold">Fellow ID</th>
-                  <th className="py-3 px-4 font-bold">Fellow Name</th>
-                  <th className="py-3 px-4 font-bold">Internship Track</th>
-                  <th className="py-3 px-4 font-bold">Domain</th>
-                  <th className="py-3 px-4 font-bold">Stipend</th>
-                  <th className="py-3 px-4 font-bold">Timeline</th>
-                  <th className="py-3 px-4 font-bold">Progress</th>
-                  <th className="py-3 px-4 font-bold text-center">Status</th>
+                  <th className="py-3 px-4 font-bold">Student ID</th>
+                  <th className="py-3 px-4 font-bold">Student Name</th>
+                  <th className="py-3 px-4 font-bold">College Name</th>
+                  <th className="py-3 px-4 font-bold">Course Name</th>
+                  <th className="py-3 px-4 font-bold">Internship Domain</th>
+                  <th className="py-3 px-4 font-bold">Batch Name</th>
+                  <th className="py-3 px-4 font-bold">Duration</th>
+                  <th className="py-3 px-4 font-bold">Fee</th>
+                  <th className="py-3 px-4 font-bold text-center">Payment Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="py-12 text-center text-slate-400 font-medium">
-                      No internship fellows match the selected filter.
+                    <td colSpan={9} className="py-12 text-center text-slate-400 font-medium">
+                      No internship students match the selected filter.
                     </td>
                   </tr>
                 ) : (
                   filteredStudents.map((st, i) => (
-                    <tr key={st.id || i} className="hover:bg-white transition-colors">
+                    <tr key={st.id || i} className="hover:bg-slate-50/70 transition-colors">
                       <td className="py-3 px-4 font-mono font-bold text-slate-600">
                         {st.studentId}
                       </td>
                       <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900">{st.name}</div>
+                        <div className="font-bold text-slate-900">{st.studentName || st.name}</div>
                         <div className="text-[10px] text-slate-400">{st.email}</div>
                       </td>
+                      <td className="py-3 px-4 text-slate-700 font-medium">
+                        {st.collegeName || '—'}
+                      </td>
                       <td className="py-3 px-4 font-semibold text-emerald-800">
-                        {st.internshipTitle}
+                        {st.courseName || st.internshipTitle}
                       </td>
                       <td className="py-3 px-4">
                         <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-emerald-800 border border-emerald-200 uppercase">
-                          {st.domain}
+                          {st.internshipDomain || st.domain}
                         </span>
                       </td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
-                        {st.stipend}
+                      <td className="py-3 px-4 font-medium text-purple-700">
+                        {st.batchName || '—'}
                       </td>
                       <td className="py-3 px-4 text-slate-500 font-mono text-[11px]">
-                        {new Date(st.startDate).toLocaleDateString()}
+                        {st.duration || '—'}
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-2">
-                          <div className="w-16 h-1.5 bg-emerald-100/70 rounded-full overflow-hidden">
-                            <div
-                              className="bg-sq-gradient h-full rounded-full"
-                              style={{ width: `${st.completion}%` }}
-                            />
-                          </div>
-                          <span className="text-[10px] font-mono font-bold text-slate-600">{st.completion}%</span>
-                        </div>
+                      <td className="py-3 px-4 font-mono font-bold text-slate-800">
+                        ₹{Number(st.fee ?? st.totalAgreed ?? 0).toLocaleString('en-IN')}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border uppercase ${ st.status === 'Completed' ? 'bg-white text-emerald-800 border-emerald-200' : 'bg-white text-emerald-700 border-emerald-200' }`}>
-                          {st.status}
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border uppercase ${
+                          st.paymentStatus === 'Paid'
+                            ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                            : st.paymentStatus === 'Partially Paid'
+                            ? 'bg-amber-50 text-amber-800 border-amber-200'
+                            : 'bg-slate-100 text-slate-700 border-slate-200'
+                        }`}>
+                          {st.paymentStatus || st.status}
                         </span>
                       </td>
                     </tr>

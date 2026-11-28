@@ -111,78 +111,119 @@ export default function AdminInternshipPaymentAnalyticsPage({ embedded = false, 
     return list.filter((s) => s.urgency === selectedUrgency);
   }, [finOps, selectedUrgency]);
 
-  // CSV Exporters
+  // Real PDF Exporters via backend pdfkit generator
+  const downloadPdfReport = async (payload, filename) => {
+    try {
+      const res = await api.post('/api/internship/report-pdf', { ...payload, filename }, { responseType: 'blob' });
+      const blob = new Blob([res.data], { type: 'application/pdf' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = `${filename}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.response?.data?.message || 'Failed to generate PDF report.');
+    }
+  };
+
   const exportStudentsCSV = () => {
     if (!filteredStudents.length) return;
-    const headers = ['Student Name', 'Username', 'Email', 'Phone', 'Batch Code', 'Course', 'Fee', 'Paid Amount', 'Pending Amount', 'Payment Status'];
-    const rows = filteredStudents.map((s) => [
-      `"${s.studentName || s.name || ''}"`,
-      `"${s.username || ''}"`,
-      `"${s.email || ''}"`,
-      `"${s.phone || ''}"`,
-      `"${s.batchCode || ''}"`,
-      `"${s.courseName || s.course || ''}"`,
-      s.fee,
-      s.paidAmount,
-      s.pendingAmount,
-      `"${s.paymentStatus}"`
-    ]);
-
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const link = document.createElement('a');
-    link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `internship_students_payments_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadPdfReport(
+      {
+        reportTitle: 'Internship Students Payment Report',
+        summary: { 'Total Students': filteredStudents.length },
+        columns: [
+          { key: 'studentName', label: 'Student Name', weight: 1.6 },
+          { key: 'username', label: 'Username', weight: 1.3 },
+          { key: 'email', label: 'Email', weight: 1.8 },
+          { key: 'batchCode', label: 'Batch', weight: 1.2 },
+          { key: 'courseName', label: 'Course', weight: 1.2 },
+          { key: 'fee', label: 'Fee', weight: 0.8 },
+          { key: 'paidAmount', label: 'Paid', weight: 0.8 },
+          { key: 'pendingAmount', label: 'Pending', weight: 0.8 },
+          { key: 'paymentStatus', label: 'Status', weight: 1.0 }
+        ],
+        rows: filteredStudents.map((s) => ({
+          studentName: s.studentName || s.name || '—',
+          username: s.username || '—',
+          email: s.email || '—',
+          batchCode: s.batchCode || '—',
+          courseName: s.courseName || s.course || '—',
+          fee: `INR ${s.fee ?? 0}`,
+          paidAmount: `INR ${s.paidAmount ?? 0}`,
+          pendingAmount: `INR ${s.pendingAmount ?? 0}`,
+          paymentStatus: s.paymentStatus || '—'
+        }))
+      },
+      `internship_students_payments_${new Date().toISOString().slice(0, 10)}`
+    );
   };
 
   const exportOutstandingCSV = () => {
     const list = finOps?.outstandingDues?.students || [];
     if (!list.length) return;
-    const headers = ['Student Name', 'Username', 'Batch Code', 'Course', 'Total Fee', 'Paid Amount', 'Pending Dues', 'Days Pending', 'Urgency'];
-    const rows = list.map((s) => [
-      `"${s.studentName || s.name || ''}"`,
-      `"${s.username || ''}"`,
-      `"${s.batchCode || ''}"`,
-      `"${s.courseName || ''}"`,
-      s.fee,
-      s.paidAmount,
-      s.pendingAmount,
-      s.daysPending,
-      `"${s.urgency}"`
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const link = document.createElement('a');
-    link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `outstanding_dues_report_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadPdfReport(
+      {
+        reportTitle: 'Outstanding Internship Dues Report',
+        summary: { 'Total Pending Students': list.length },
+        columns: [
+          { key: 'studentName', label: 'Student Name', weight: 1.6 },
+          { key: 'username', label: 'Username', weight: 1.3 },
+          { key: 'batchCode', label: 'Batch', weight: 1.2 },
+          { key: 'courseName', label: 'Course', weight: 1.3 },
+          { key: 'fee', label: 'Total Fee', weight: 0.8 },
+          { key: 'paidAmount', label: 'Paid', weight: 0.8 },
+          { key: 'pendingAmount', label: 'Pending', weight: 0.9 },
+          { key: 'urgency', label: 'Urgency', weight: 0.9 }
+        ],
+        rows: list.map((s) => ({
+          studentName: s.studentName || s.name || '—',
+          username: s.username || '—',
+          batchCode: s.batchCode || '—',
+          courseName: s.courseName || '—',
+          fee: `INR ${s.fee ?? 0}`,
+          paidAmount: `INR ${s.paidAmount ?? 0}`,
+          pendingAmount: `INR ${s.pendingAmount ?? 0}`,
+          urgency: s.urgency || '—'
+        }))
+      },
+      `outstanding_dues_report_${new Date().toISOString().slice(0, 10)}`
+    );
   };
 
   const exportTransactionsCSV = () => {
     const list = finOps?.transactions || [];
     if (!list.length) return;
-    const headers = ['Transaction Ref', 'Student Name', 'Username', 'Batch', 'Course', 'Amount', 'Date', 'Method', 'Status'];
-    const rows = list.map((t) => [
-      `"${t.transactionRef}"`,
-      `"${t.studentName}"`,
-      `"${t.username}"`,
-      `"${t.batchCode}"`,
-      `"${t.courseName}"`,
-      t.amount,
-      `"${t.paymentDate}"`,
-      `"${t.paymentMethod}"`,
-      `"${t.status}"`
-    ]);
-    const csvContent = 'data:text/csv;charset=utf-8,' + [headers.join(','), ...rows.map((e) => e.join(','))].join('\n');
-    const link = document.createElement('a');
-    link.setAttribute('href', encodeURI(csvContent));
-    link.setAttribute('download', `payment_transactions_${new Date().toISOString().slice(0, 10)}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadPdfReport(
+      {
+        reportTitle: 'Verified Internship Payment Ledger',
+        summary: { 'Transactions': list.length },
+        columns: [
+          { key: 'transactionRef', label: 'Txn Ref', weight: 1.4 },
+          { key: 'studentName', label: 'Student', weight: 1.5 },
+          { key: 'batchCode', label: 'Batch', weight: 1.2 },
+          { key: 'courseName', label: 'Course', weight: 1.2 },
+          { key: 'amount', label: 'Amount', weight: 0.9 },
+          { key: 'paymentDate', label: 'Date', weight: 1.1 },
+          { key: 'paymentMethod', label: 'Method', weight: 0.9 },
+          { key: 'status', label: 'Status', weight: 0.9 }
+        ],
+        rows: list.map((t) => ({
+          transactionRef: t.transactionRef || '—',
+          studentName: t.studentName || '—',
+          batchCode: t.batchCode || '—',
+          courseName: t.courseName || '—',
+          amount: `INR ${t.amount ?? 0}`,
+          paymentDate: t.paymentDate || '—',
+          paymentMethod: t.paymentMethod || '—',
+          status: t.status || '—'
+        }))
+      },
+      `payment_transactions_${new Date().toISOString().slice(0, 10)}`
+    );
   };
 
   return (
@@ -218,7 +259,7 @@ export default function AdminInternshipPaymentAnalyticsPage({ embedded = false, 
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white text-xs font-bold rounded-xl shadow-xs transition flex items-center gap-1.5 cursor-pointer"
           >
             <Download className="w-3.5 h-3.5" />
-            <span>Export CSV</span>
+            <span>Export PDF</span>
           </button>
         </div>
       </div>
@@ -282,9 +323,7 @@ export default function AdminInternshipPaymentAnalyticsPage({ embedded = false, 
         {[
           { id: 'overview', label: 'Overview & Bar Charts', icon: BarChart2 },
           { id: 'students', label: 'Student Payment Records', icon: Users },
-          { id: 'batches', label: 'Batch Breakdown', icon: Layers },
-          { id: 'courses', label: 'Course Analytics', icon: Briefcase },
-          { id: 'financial_ops', label: 'Financial Operations & Sub-Analytics', icon: DollarSign }
+          { id: 'financial_ops', label: 'Outstanding Payments', icon: DollarSign }
         ].map((tab) => {
           const Icon = tab.icon;
           const isActive = activeTab === tab.id;
@@ -564,275 +603,15 @@ export default function AdminInternshipPaymentAnalyticsPage({ embedded = false, 
         </div>
       )}
 
-      {/* TAB 3: BATCH BREAKDOWN */}
-      {activeTab === 'batches' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <div>
-            <h3 className="text-base font-black text-slate-900">Batch-Level Financial Performance</h3>
-            <p className="text-xs text-slate-500">Breakdown of expected fees, collections, and pending dues per batch</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {batchBreakdown.map((b) => {
-              const realizedPct = b.expected > 0 ? Math.round((b.collected / b.expected) * 100) : 0;
-              return (
-                <div key={b.code || b.name} className="p-5 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-black text-slate-900 text-sm">{b.name}</h4>
-                      <span className="text-[11px] font-mono font-bold text-purple-700">{b.code}</span>
-                    </div>
-                    <span className="px-2 py-1 bg-emerald-50 text-emerald-700 rounded-lg text-xs font-mono font-bold">
-                      {realizedPct}% Realized
-                    </span>
-                  </div>
-
-                  <div className="space-y-1.5 text-xs">
-                    <div className="flex justify-between text-slate-500">
-                      <span>Total Students:</span>
-                      <span className="font-bold text-slate-800">{b.studentsCount}</span>
-                    </div>
-                    <div className="flex justify-between text-blue-700">
-                      <span>Expected:</span>
-                      <span className="font-mono font-bold">₹{(b.expected || 0).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-emerald-700">
-                      <span>Collected:</span>
-                      <span className="font-mono font-bold">₹{(b.collected || 0).toLocaleString()}</span>
-                    </div>
-                    <div className="flex justify-between text-amber-700">
-                      <span>Pending:</span>
-                      <span className="font-mono font-bold">₹{(b.pending || 0).toLocaleString()}</span>
-                    </div>
-                  </div>
-
-                  {/* Horizontal Bar Chart for this batch */}
-                  <div className="pt-2">
-                    <div className="h-2.5 bg-slate-100 rounded-full overflow-hidden flex gap-0.5">
-                      <div style={{ width: `${realizedPct}%` }} className="bg-emerald-500 h-full" />
-                      <div style={{ width: `${100 - realizedPct}%` }} className="bg-amber-400 h-full" />
-                    </div>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 4: COURSE ANALYTICS */}
-      {activeTab === 'courses' && (
-        <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-          <div>
-            <h3 className="text-base font-black text-slate-900">Course & Domain Financial Realization</h3>
-            <p className="text-xs text-slate-500">Analysis of revenue realization across individual technical domains</p>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {courseBreakdown.map((c) => {
-              const realizedPct = c.expected > 0 ? Math.round((c.collected / c.expected) * 100) : 0;
-              return (
-                <div key={c.course} className="p-5 rounded-2xl border border-slate-200 bg-white shadow-2xs space-y-3">
-                  <div className="flex justify-between items-start">
-                    <div>
-                      <h4 className="font-black text-slate-900 text-sm">{c.course}</h4>
-                      <span className="text-[11px] text-slate-500">{c.studentsCount} candidates enrolled</span>
-                    </div>
-                    <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-mono font-bold">
-                      {realizedPct}%
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl text-center">
-                    <div>
-                      <span className="text-[10px] text-slate-400 font-bold uppercase">Expected</span>
-                      <p className="text-xs font-mono font-bold text-slate-800 mt-0.5">₹{(c.expected || 0).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-emerald-600 font-bold uppercase">Collected</span>
-                      <p className="text-xs font-mono font-bold text-emerald-700 mt-0.5">₹{(c.collected || 0).toLocaleString()}</p>
-                    </div>
-                    <div>
-                      <span className="text-[10px] text-amber-600 font-bold uppercase">Pending</span>
-                      <p className="text-xs font-mono font-bold text-amber-700 mt-0.5">₹{(c.pending || 0).toLocaleString()}</p>
-                    </div>
-                  </div>
-
-                  {/* Horizontal Bar Chart */}
-                  <div className="h-3 bg-slate-100 rounded-md overflow-hidden flex gap-0.5">
-                    <div style={{ width: `${realizedPct}%` }} className="bg-blue-600 h-full" />
-                    <div style={{ width: `${100 - realizedPct}%` }} className="bg-amber-400 h-full" />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      )}
-
-      {/* TAB 5: FINANCIAL OPERATIONS & SUB-ANALYTICS */}
+      {/* TAB 5: OUTSTANDING PAYMENTS (OUTSTANDING DUES ANALYSIS ONLY) */}
       {activeTab === 'financial_ops' && (
         <div className="space-y-6">
-          {/* Section 1: Revenue Analytics */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <span>1. Revenue Analytics</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-mono">
-                    Financial Performance
-                  </span>
-                </h3>
-                <p className="text-xs text-slate-500">Total expected vs collected vs pending revenue comparison</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl bg-blue-50/60 border border-blue-100">
-                <span className="text-[10px] font-bold uppercase text-blue-600 font-mono">Total Expected</span>
-                <p className="text-2xl font-black text-blue-900 mt-1 font-mono">₹{summary.totalExpected.toLocaleString()}</p>
-                <span className="text-[10px] text-blue-600">Committed student fees</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-emerald-50/60 border border-emerald-100">
-                <span className="text-[10px] font-bold uppercase text-emerald-600 font-mono">Total Collected</span>
-                <p className="text-2xl font-black text-emerald-900 mt-1 font-mono">₹{summary.totalCollected.toLocaleString()}</p>
-                <span className="text-[10px] text-emerald-600">Successfully verified</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-amber-50/60 border border-amber-100">
-                <span className="text-[10px] font-bold uppercase text-amber-600 font-mono">Pending Balance</span>
-                <p className="text-2xl font-black text-amber-900 mt-1 font-mono">₹{summary.totalPending.toLocaleString()}</p>
-                <span className="text-[10px] text-amber-600">Active receivables</span>
-              </div>
-              <div className="p-4 rounded-2xl bg-purple-50/60 border border-purple-100">
-                <span className="text-[10px] font-bold uppercase text-purple-600 font-mono">Collection Rate</span>
-                <p className="text-2xl font-black text-purple-900 mt-1 font-mono">{summary.collectionPercentage || 0}%</p>
-                <span className="text-[10px] text-purple-600">Fee realization efficiency</span>
-              </div>
-            </div>
-
-            {/* Overall Revenue Bar Chart */}
-            <div className="p-4 rounded-2xl border border-slate-100 bg-slate-50/50 space-y-2">
-              <span className="text-xs font-bold text-slate-700">Overall Realization Progress</span>
-              <div className="h-6 bg-slate-200 rounded-xl overflow-hidden flex gap-1 p-1">
-                <div
-                  style={{ width: `${summary.collectionPercentage || 0}%` }}
-                  className="bg-emerald-500 rounded-lg transition-all duration-500"
-                  title={`Collected: ₹${summary.totalCollected}`}
-                />
-                <div
-                  style={{ width: `${100 - (summary.collectionPercentage || 0)}%` }}
-                  className="bg-amber-400 rounded-lg transition-all duration-500"
-                  title={`Pending: ₹${summary.totalPending}`}
-                />
-              </div>
-              <div className="flex justify-between text-[11px] font-mono text-slate-500">
-                <span>₹{summary.totalCollected.toLocaleString()} Collected ({summary.collectionPercentage}%)</span>
-                <span>₹{summary.totalPending.toLocaleString()} Pending ({100 - summary.collectionPercentage}%)</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Section 2: Installment Analytics */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div>
-              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <span>2. Payment Installment Analytics</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-indigo-100 text-indigo-800 px-2 py-0.5 rounded-full font-mono">
-                  Schedules & Dues
-                </span>
-              </h3>
-              <p className="text-xs text-slate-500">Tracking of installments, scheduled due dates, and overdue alerts</p>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-              <div className="p-4 rounded-2xl border border-slate-200 bg-white">
-                <span className="text-[10px] font-bold text-slate-400 uppercase font-mono">Total Installments</span>
-                <p className="text-xl font-black text-slate-900 mt-1 font-mono">{finOps?.installments?.totalInstallments || 0}</p>
-                <span className="text-[10px] text-slate-500">2 per candidate</span>
-              </div>
-              <div className="p-4 rounded-2xl border border-emerald-200 bg-emerald-50/30">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase font-mono">Paid Installments</span>
-                <p className="text-xl font-black text-emerald-700 mt-1 font-mono">{finOps?.installments?.paidInstallments || 0}</p>
-                <span className="text-[10px] text-emerald-600">Settled on schedule</span>
-              </div>
-              <div className="p-4 rounded-2xl border border-amber-200 bg-amber-50/30">
-                <span className="text-[10px] font-bold text-amber-600 uppercase font-mono">Pending Installments</span>
-                <p className="text-xl font-black text-amber-700 mt-1 font-mono">{finOps?.installments?.pendingInstallments || 0}</p>
-                <span className="text-[10px] text-amber-600">Awaiting payment</span>
-              </div>
-              <div className="p-4 rounded-2xl border border-red-200 bg-red-50/30">
-                <span className="text-[10px] font-bold text-red-600 uppercase font-mono">Overdue Installments</span>
-                <p className="text-xl font-black text-red-700 mt-1 font-mono">{finOps?.installments?.overdueInstallments || 0}</p>
-                <span className="text-[10px] text-red-600">Past due date</span>
-              </div>
-            </div>
-
-            {/* Installments Table */}
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-3 px-4">Student</th>
-                    <th className="py-3 px-4">Batch</th>
-                    <th className="py-3 px-4">Total Fee</th>
-                    <th className="py-3 px-4">Installment 1 (Due Day 3)</th>
-                    <th className="py-3 px-4">Installment 2 (Due Day 10)</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {(finOps?.installments?.studentInstallments || []).slice(0, 15).map((s, idx) => (
-                    <tr key={s.id || idx} className="hover:bg-slate-50/60">
-                      <td className="py-3 px-4">
-                        <div className="font-bold text-slate-900">{s.name}</div>
-                        <div className="text-[11px] font-mono text-slate-400">{s.username}</div>
-                      </td>
-                      <td className="py-3 px-4 font-mono font-bold text-purple-700">{s.batchCode}</td>
-                      <td className="py-3 px-4 font-mono font-bold text-slate-900">₹{s.totalFee}</td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 font-mono">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            s.installment1?.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            ₹{s.installment1?.amount} • {s.installment1?.status}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-400">Due: {s.installment1?.dueDate}</span>
-                      </td>
-                      <td className="py-3 px-4">
-                        <div className="flex items-center gap-1.5 font-mono">
-                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            s.installment2?.status === 'Paid' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
-                          }`}>
-                            ₹{s.installment2?.amount} • {s.installment2?.status}
-                          </span>
-                        </div>
-                        <span className="text-[10px] text-slate-400">Due: {s.installment2?.dueDate}</span>
-                      </td>
-                      <td className="py-3 px-4">
-                        {s.isOverdue ? (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-red-100 text-red-800 flex items-center gap-1 w-fit">
-                            <Clock className="w-3 h-3" /> Overdue
-                          </span>
-                        ) : (
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
-                            <CheckCircle2 className="w-3 h-3" /> In Order
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Section 3: Outstanding Dues Analysis */}
+          {/* Outstanding Dues Analysis */}
           <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div>
                 <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <span>3. Outstanding Dues Analysis</span>
+                  <span>Outstanding Dues Analysis</span>
                   <span className="text-[10px] font-bold uppercase tracking-wider bg-amber-100 text-amber-800 px-2 py-0.5 rounded-full font-mono">
                     Urgency Ranking
                   </span>
@@ -904,128 +683,6 @@ export default function AdminInternshipPaymentAnalyticsPage({ embedded = false, 
                           }`}>
                             {s.urgency} Priority
                           </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Section 4: Verified Transaction History */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div className="flex justify-between items-center">
-              <div>
-                <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                  <span>4. Verified Payment Transaction History</span>
-                  <span className="text-[10px] font-bold uppercase tracking-wider bg-teal-100 text-teal-800 px-2 py-0.5 rounded-full font-mono">
-                    Audit Trail
-                  </span>
-                </h3>
-                <p className="text-xs text-slate-500">Every verified payment receipt registered in the database</p>
-              </div>
-              <button
-                onClick={exportTransactionsCSV}
-                className="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold rounded-xl transition flex items-center gap-1 cursor-pointer"
-              >
-                <Download className="w-3 h-3" /> Export Ledger
-              </button>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-3 px-4">Transaction Ref</th>
-                    <th className="py-3 px-4">Student</th>
-                    <th className="py-3 px-4">Batch</th>
-                    <th className="py-3 px-4">Course</th>
-                    <th className="py-3 px-4">Amount</th>
-                    <th className="py-3 px-4">Payment Date</th>
-                    <th className="py-3 px-4">Method</th>
-                    <th className="py-3 px-4">Status</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {(finOps?.transactions || []).length === 0 ? (
-                    <tr>
-                      <td colSpan="8" className="py-8 text-center text-slate-400">
-                        No transactions recorded yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    (finOps?.transactions || []).slice(0, 25).map((t, idx) => (
-                      <tr key={t.transactionRef || idx} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{t.transactionRef}</td>
-                        <td className="py-3 px-4">
-                          <div className="font-bold text-slate-900">{t.studentName}</div>
-                          <div className="text-[11px] font-mono text-slate-400">{t.username}</div>
-                        </td>
-                        <td className="py-3 px-4 font-mono text-purple-700 font-bold">{t.batchCode}</td>
-                        <td className="py-3 px-4 text-slate-600">{t.courseName}</td>
-                        <td className="py-3 px-4 font-mono font-black text-emerald-700">₹{t.amount}</td>
-                        <td className="py-3 px-4 font-mono text-slate-500">{t.paymentDate}</td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-700 text-[10px] font-mono font-semibold">
-                            {t.paymentMethod}
-                          </span>
-                        </td>
-                        <td className="py-3 px-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 flex items-center gap-1 w-fit">
-                            <ShieldCheck className="w-3 h-3" /> {t.status}
-                          </span>
-                        </td>
-                      </tr>
-                    ))
-                  )}
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          {/* Section 5: Date-Wise Financial Reports */}
-          <div className="bg-white rounded-3xl p-6 border border-slate-200 shadow-xs space-y-4">
-            <div>
-              <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
-                <span>5. Date-Wise Daily Collection Summary</span>
-                <span className="text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full font-mono">
-                  Daily Summary
-                </span>
-              </h3>
-              <p className="text-xs text-slate-500">Day-by-day fee collection breakdown from enrolled candidates</p>
-            </div>
-
-            <div className="overflow-x-auto border border-slate-200 rounded-2xl">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
-                    <th className="py-3 px-4">Date</th>
-                    <th className="py-3 px-4">Total Amount Collected</th>
-                    <th className="py-3 px-4">Number of Transactions</th>
-                    <th className="py-3 px-4">Daily Volume Indicator</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {(finOps?.reports?.dateWise || []).length === 0 ? (
-                    <tr>
-                      <td colSpan="4" className="py-8 text-center text-slate-400">
-                        No date-wise collections available yet.
-                      </td>
-                    </tr>
-                  ) : (
-                    (finOps?.reports?.dateWise || []).map((row) => (
-                      <tr key={row.date} className="hover:bg-slate-50/60">
-                        <td className="py-3 px-4 font-mono font-bold text-slate-900">{row.date}</td>
-                        <td className="py-3 px-4 font-mono font-black text-emerald-700">₹{row.amount.toLocaleString()}</td>
-                        <td className="py-3 px-4 font-mono text-slate-700">{row.transactionsCount} payments</td>
-                        <td className="py-3 px-4">
-                          <div className="w-48 h-2.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div
-                              style={{ width: `${Math.min(100, (row.amount / Math.max(1, ...(finOps?.reports?.dateWise || []).map(r => r.amount))) * 100)}%` }}
-                              className="bg-emerald-500 h-full rounded-full"
-                            />
-                          </div>
                         </td>
                       </tr>
                     ))

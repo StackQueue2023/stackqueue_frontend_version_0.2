@@ -18,13 +18,15 @@ import {
   Radio,
   Code2,
   Layers,
+  FileSpreadsheet,
   Timer,
   Megaphone,
   FileText,
   Tag,
   Activity,
   CreditCard,
-  Briefcase
+  Briefcase,
+  Bell
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -45,7 +47,7 @@ export default function Sidebar() {
       ]
     : [
         { to: '/student',                          label: 'Dashboard',       icon: LayoutDashboard },
-        { to: '/student/internship',               label: 'Internship Portal', icon: Briefcase,     badge: '15-Day' },
+        ...(user?.hasActiveInternship ? [{ to: '/student/internship', label: 'Internship Portal', icon: Briefcase, badge: '15-Day' }] : []),
         { to: '/student/payments',                 label: 'My Payments',     icon: CreditCard,       badge: 'Fees' },
         { to: '/projects',                         label: 'My Final Projects', icon: FolderGit2,     badge: 'Capstone' },
         { to: '/student/attendance',               label: 'Attendance',      icon: CalendarCheck2 },
@@ -72,15 +74,12 @@ export default function Sidebar() {
   const adminLinks = [
     { to: '/admin/command-center', label: 'Dashboard', icon: ShieldAlert },
     { to: '/admin/analytics', label: 'Analytics Hub', icon: BarChart3, badge: 'Students' },
-    { to: '/admin/analytics/fees', label: 'Payment Analytics', icon: CreditCard, badge: 'Fin' },
-    { to: '/admin/domain-management', label: 'Domain Catalog', icon: Layers, badge: 'All' },
-    { to: '/admin/error-monitoring', label: 'Error Monitoring', icon: Activity, badge: 'Live' },
-    { to: '/admin/announcements', label: 'Announcements', icon: Megaphone, badge: 'Email' },
+    { to: '/admin/domain-management', label: 'Domain Management', icon: Layers, badge: 'All' },
+    { to: '/admin/alert-hub', label: 'Alert Hub', icon: Bell, badge: 'Hub' },
     { to: '/admin/lms', label: 'LMS Management', icon: GraduationCap, badge: 'Workflow' },
     { to: '/admin/live-monitor', label: 'Live Class Monitor', icon: Radio, badge: 'Live' },
     { to: '/admin/interview-questions', label: 'Interview Questions', icon: Code2, badge: 'Bank' },
     { to: '/admin/batches', label: 'Batches & Colleges', icon: GraduationCap },
-    { to: '/admin/offers', label: 'Offers', icon: Tag, badge: 'Offers' },
     { to: '/admin/tutors', label: 'Tutor Management', icon: UserCheck, badge: 'Resume' },
     { to: '/admin/badges', label: 'Badges & XP Rules', icon: Award },
     { to: '/admin/users', label: 'User Management', icon: Users }
@@ -108,10 +107,10 @@ export default function Sidebar() {
                   to={link.to}
                   end={link.to === '/student' || link.to === '/tutor' || link.to === '/admin'}
                   className={({ isActive }) =>
-                    `flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group bg-white border ${
+                    `flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all group border ${
                       isActive
                         ? `${theme.activeNav} shadow-xs`
-                        : 'border-transparent text-slate-600 hover:border-slate-200'
+                        : 'bg-white border-transparent text-slate-600 hover:border-slate-200'
                     }`
                   }
                 >

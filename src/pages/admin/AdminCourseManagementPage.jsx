@@ -1,6 +1,6 @@
 import React from 'react';
-import AdminDomainManagementPage from './AdminDomainManagementPage';
+import AdminResourceManagement from './AdminResourceManagement';
 
 export default function AdminCourseManagementPage() {
-  return <AdminDomainManagementPage fixedType="course" />;
+  return <AdminResourceManagement fixedType="course" />;
 }
