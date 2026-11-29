@@ -104,12 +104,12 @@ function RouteSkeleton() {
 // Sandboxes
 // (Interview Arena uses QuestionWorkspacePage)
 
-// Auth Layout (Navbar only — NO Footer)
+// Auth Layout (Navbar only — NO Footer, locked to viewport height)
 function AuthLayout() {
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#172033]">
+    <div className="h-[100dvh] flex flex-col bg-white text-[#172033] overflow-hidden">
       <Navbar />
-      <main className="flex-1">
+      <main className="flex-1 min-h-0 overflow-hidden">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
@@ -118,17 +118,20 @@ function AuthLayout() {
   );
 }
 
-// Public Layout (Navbar + Page + Footer)
+// Public Layout (Navbar + Page + Footer; locks vertical scroll on Home Page '/')
 function PublicLayout() {
+  const location = useLocation();
+  const isHomePage = location.pathname === '/';
+
   return (
-    <div className="min-h-screen flex flex-col bg-white text-[#172033]">
+    <div className={`${isHomePage ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'} flex flex-col bg-white text-[#172033] overflow-x-hidden`}>
       <Navbar />
-      <main className="flex-1">
+      <main className={`flex-1 ${isHomePage ? 'min-h-0 overflow-hidden' : ''}`}>
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </main>
-      <Footer />
+      {!isHomePage && <Footer />}
     </div>
   );
 }

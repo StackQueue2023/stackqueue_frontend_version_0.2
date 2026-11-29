@@ -53,7 +53,7 @@ const iconBox = {
 function SQIllustration() {
   return (
     <div style={{
-      position: 'relative', width: '100%', height: '100%', minHeight: '100vh',
+      position: 'relative', width: '100%', height: '100%', minHeight: 0,
       overflow: 'hidden',
       background: 'linear-gradient(145deg,#EEF2FF 0%,#E8EEFF 45%,#DBEAFE 100%)',
       display: 'flex', alignItems: 'center', justifyContent: 'center',
@@ -204,17 +204,17 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="h-screen flex overflow-hidden">
-      {/* LEFT — Form (unchanged) */}
-      <div className="flex-1 flex flex-col justify-center py-8 px-8 sm:px-12 bg-white lg:max-w-[50%] overflow-y-auto">
-        <div className="w-full max-w-md mx-auto space-y-6">
+    <div className="h-full w-full flex overflow-hidden">
+      {/* LEFT — Form */}
+      <div className="flex-1 flex flex-col justify-center py-4 sm:py-6 px-6 sm:px-10 bg-white lg:max-w-[50%] overflow-hidden">
+        <div className="w-full max-w-md mx-auto space-y-4">
           <h2 className="text-2xl sm:text-3xl font-black text-[#111827] tracking-tight">
             Sign In to{' '}
             <span className="bg-gradient-to-r from-[#E02B91] to-[#8B2BE2] bg-clip-text text-transparent">
               STACK QUEUE
             </span>
           </h2>
-          <div className="bg-white py-8 px-6 sm:px-8 rounded-3xl shadow-lg border border-[#E5E7EB] space-y-5 relative overflow-hidden">
+          <div className="bg-white py-5 sm:py-6 px-5 sm:px-7 rounded-3xl shadow-lg border border-[#E5E7EB] space-y-4 relative overflow-hidden">
             <div className="bg-white absolute top-0 left-0 right-0 h-1"/>
             {error && (
               <div className="p-3 bg-white border border-red-200 rounded-xl text-xs text-red-700 flex items-center space-x-2">
