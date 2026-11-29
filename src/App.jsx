@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react';
-import { BrowserRouter } from 'react-router-dom';
+import { HashRouter } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { NotificationProvider } from './context/NotificationContext';
 import AppRoutes from './routes/AppRoutes';
@@ -14,7 +14,7 @@ export default function App() {
   }, []);
 
   return (
-    <BrowserRouter>
+    <HashRouter>
       <RouteSynchronizer />
       <NotificationProvider>
         <AuthProvider>
@@ -24,6 +24,6 @@ export default function App() {
           </ErrorBoundary>
         </AuthProvider>
       </NotificationProvider>
-    </BrowserRouter>
+    </HashRouter>
   );
 }

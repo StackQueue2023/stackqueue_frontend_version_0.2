@@ -56,13 +56,21 @@ api.interceptors.request.use((config) => {
   return Promise.reject(error);
 });
 
+const getCurrentSpaPath = () => {
+  if (typeof window === 'undefined') return '/';
+  if (window.location.hash && window.location.hash.startsWith('#/')) {
+    return window.location.hash.slice(1);
+  }
+  return window.location.pathname || '/';
+};
+
 // Response interceptor for handling connectivity and errors gracefully
 api.interceptors.response.use((response) => {
   // Successful response implies backend is reachable and healthy
   notifyConnectionStatus(true);
   if (response.config?._retryCount > 0 && response.config?._firstFailureMeta) {
     const meta = response.config._firstFailureMeta;
-    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const currentPath = getCurrentSpaPath();
     const { pageName, moduleName } = resolvePageAndModule(currentPath);
     reportUIError({
       pageName,
@@ -124,7 +132,7 @@ api.interceptors.response.use((response) => {
 
   // Auto-report critical API 5xx, timeout, or Network Failure to LMS monitoring system
   if (error.config?.url && !error.config.url.includes('/monitoring/frontend-errors')) {
-    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const currentPath = getCurrentSpaPath();
     const { pageName, moduleName } = resolvePageAndModule(currentPath);
 
     reportUIError({
@@ -167,14 +175,14 @@ api.interceptors.response.use((response) => {
 
     if (typeof window !== 'undefined') {
       window.dispatchEvent(new CustomEvent('auth-logout'));
-      const currentPath = window.location.pathname;
+      const currentPath = getCurrentSpaPath();
       if (
         !currentPath.includes('/login') &&
         !currentPath.includes('/register') &&
         !currentPath.includes('/forgot-password') &&
         currentPath !== '/'
       ) {
-        window.location.replace('/login');
+        window.location.hash = '#/login';
       }
     }
   }

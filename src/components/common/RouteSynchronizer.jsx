@@ -1,36 +1,15 @@
 import React, { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 
 /**
  * RouteSynchronizer
- * - Reconciles hash routes (/#/, /#/dashboard, /#/courses, etc.) to standard SPA paths
  * - Supports Capacitor Android back button without unexpected app exits
- * - Guarantees seamless browser back and forward navigation
+ * - Guarantees seamless browser back and forward navigation under HashRouter
  */
 export default function RouteSynchronizer() {
-  const location = useLocation();
   const navigate = useNavigate();
 
-  // 1. Hash Route Synchronization (/#/path -> /path)
-  useEffect(() => {
-    const handleHashSync = () => {
-      if (typeof window !== 'undefined' && window.location.hash) {
-        const hash = window.location.hash;
-        if (hash.startsWith('#/')) {
-          const targetPath = hash.slice(1); // remove '#'
-          if (targetPath && targetPath !== location.pathname) {
-            navigate(targetPath, { replace: true });
-          }
-        }
-      }
-    };
-
-    handleHashSync();
-    window.addEventListener('hashchange', handleHashSync);
-    return () => window.removeEventListener('hashchange', handleHashSync);
-  }, [location.pathname, navigate]);
-
-  // 2. Capacitor Android Hardware Back Button Listener
+  // Capacitor Android Hardware Back Button Listener
   useEffect(() => {
     if (typeof window === 'undefined') return;
 
@@ -43,7 +22,8 @@ export default function RouteSynchronizer() {
           const { App } = capacitor.Plugins;
           if (typeof App.addListener === 'function') {
             const listenerHandle = await App.addListener('backButton', ({ canGoBack }) => {
-              const path = window.location.pathname;
+              const hashPath = window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+              const path = hashPath || window.location.pathname || '/';
               const isRootPage = path === '/' || path === '/login';
 
               if (isRootPage) {

@@ -2014,10 +2014,10 @@ export default function AdminLmsManagementPage() {
 
                         <td className="py-2.5 px-3">
                           <span className="font-semibold text-slate-800 block">
-                            {st.enrolledCourseId?.title || 'Java Full Stack'}
+                            {st.enrolledCourseId?.title || 'Not Assigned'}
                           </span>
                           <span className="text-[10px] text-slate-500">
-                            Tutor: {st.assignedTutorId?.name || 'Arun'}
+                            Tutor: {st.assignedTutorId?.name || 'Unassigned'}
                           </span>
                         </td>
 
