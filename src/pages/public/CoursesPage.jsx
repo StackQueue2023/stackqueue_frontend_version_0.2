@@ -19,11 +19,9 @@ export default function CoursesPage() {
   const [search, setSearch] = useState('');
   const [selectedDomain, setSelectedDomain] = useState('All');
   const [selectedLevel, setSelectedLevel] = useState('All');
-  const [selectedDuration, setSelectedDuration] = useState('All');
   const [selectedCourseModal, setSelectedCourseModal] = useState(null);
 
   const levels = ['All', 'Beginner', 'Intermediate', 'Advanced', 'All Levels'];
-  const durations = ['All', '8 Weeks', '10 Weeks', '12 Weeks', '14 Weeks', '16 Weeks'];
 
   useEffect(() => {
     async function fetchCourses() {
@@ -33,7 +31,6 @@ export default function CoursesPage() {
         if (search) params.search = search;
         if (selectedDomain !== 'All') params.domain = selectedDomain;
         if (selectedLevel !== 'All') params.level = selectedLevel;
-        if (selectedDuration !== 'All') params.duration = selectedDuration;
 
         const res = await api.get('/portal/courses', { params });
         if (res.data.success) {
@@ -50,7 +47,7 @@ export default function CoursesPage() {
       }
     }
     fetchCourses();
-  }, [search, selectedDomain, selectedLevel, selectedDuration]);
+  }, [search, selectedDomain, selectedLevel]);
 
   return (
     <div className="space-y-10 py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -120,26 +117,12 @@ export default function CoursesPage() {
             </select>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Duration:</span>
-            <select
-              value={selectedDuration}
-              onChange={(e) => setSelectedDuration(e.target.value)}
-              className="text-xs font-semibold bg-white border border-blue-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-purple-500"
-            >
-              {durations.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-
-          {(search || selectedDomain !== 'All' || selectedLevel !== 'All' || selectedDuration !== 'All') && (
+          {(search || selectedDomain !== 'All' || selectedLevel !== 'All') && (
             <button
               onClick={() => {
                 setSearch('');
                 setSelectedDomain('All');
                 setSelectedLevel('All');
-                setSelectedDuration('All');
               }}
               className="text-[11px] font-bold text-blue-600 hover:text-blue-700 underline cursor-pointer"
             >

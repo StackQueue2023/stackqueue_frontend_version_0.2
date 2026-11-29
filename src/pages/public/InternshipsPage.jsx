@@ -19,7 +19,6 @@ export default function InternshipsPage() {
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
   const [selectedMode, setSelectedMode] = useState('All');
-  const [selectedDuration, setSelectedDuration] = useState('All');
   const [selectedDomainModal, setSelectedDomainModal] = useState(null);
 
   const categories = [
@@ -38,16 +37,6 @@ export default function InternshipsPage() {
   ];
 
   const modes = ['All', 'Hybrid', 'Online', 'Offline'];
-  const durations = ['All', '15 Days', '1 Month', '2 Months', '3 Months', '6 Months'];
-
-  const durationPills = [
-    { label: 'All Durations', val: 'All', icon: '⚡' },
-    { label: '15 Days Short-Term', val: '15 Days', icon: '⚡' },
-    { label: '1 Month Track', val: '1 Month', icon: '📅' },
-    { label: '2 Months Track', val: '2 Months', icon: '🚀' },
-    { label: '3 Months Track', val: '3 Months', icon: '🎓' },
-    { label: '6 Months Track', val: '6 Months', icon: '⭐' }
-  ];
 
   useEffect(() => {
     async function fetchInternships() {
@@ -57,7 +46,6 @@ export default function InternshipsPage() {
         if (search) params.search = search;
         if (selectedCategory !== 'All') params.category = selectedCategory;
         if (selectedMode !== 'All') params.mode = selectedMode;
-        if (selectedDuration !== 'All') params.duration = selectedDuration;
 
         const res = await api.get('/portal/internships', { params });
         if (res.data.success) {
@@ -70,7 +58,7 @@ export default function InternshipsPage() {
       }
     }
     fetchInternships();
-  }, [search, selectedCategory, selectedMode, selectedDuration]);
+  }, [search, selectedCategory, selectedMode]);
 
   return (
     <div className="space-y-8 py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -86,28 +74,8 @@ export default function InternshipsPage() {
             Certified Internship Programs & Domains
           </h1>
           <p className="text-slate-600 max-w-2xl text-sm md:text-base leading-relaxed">
-            Choose from 15 Days, 1 Month, 2 Months, 3 Months, or 6 Months certified internship tracks. Gain verifiable project experience with live mentorship.
+            Choose from 15 Days or 1 Month certified internship tracks. Gain verifiable project experience with live mentorship.
           </p>
-        </div>
-      </div>
-
-      {/* DURATION CATEGORY PILLS BAR */}
-      <div className="space-y-2">
-        <span className="text-xs font-extrabold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-          <Sparkles className="w-3.5 h-3.5 text-emerald-600" />
-          <span>Filter By Internship Duration Category:</span>
-        </span>
-        <div className="flex items-center gap-2.5 overflow-x-auto pb-2 scrollbar-none">
-          {durationPills.map(pill => (
-            <button
-              key={pill.val}
-              onClick={() => setSelectedDuration(pill.val)}
-              className={`px-4 py-2.5 rounded-2xl text-xs font-black whitespace-nowrap transition flex items-center gap-2 cursor-pointer ${ selectedDuration === pill.val ? 'bg-emerald-600 text-white shadow-md shadow-emerald-500/20 scale-[1.02]' : 'bg-white text-slate-800 border border-slate-200 hover:border-emerald-300' }`}
-            >
-              <span>{pill.icon}</span>
-              <span>{pill.label}</span>
-            </button>
-          ))}
         </div>
       </div>
 
@@ -158,26 +126,12 @@ export default function InternshipsPage() {
             </select>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Duration:</span>
-            <select
-              value={selectedDuration}
-              onChange={(e) => setSelectedDuration(e.target.value)}
-              className="text-xs font-semibold bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              {durations.map((d) => (
-                <option key={d} value={d}>{d}</option>
-              ))}
-            </select>
-          </div>
-
-          {(search || selectedCategory !== 'All' || selectedMode !== 'All' || selectedDuration !== 'All') && (
+          {(search || selectedCategory !== 'All' || selectedMode !== 'All') && (
             <button
               onClick={() => {
                 setSearch('');
                 setSelectedCategory('All');
                 setSelectedMode('All');
-                setSelectedDuration('All');
               }}
               className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 underline"
             >
@@ -196,7 +150,7 @@ export default function InternshipsPage() {
         <div className="bg-emerald-50 rounded-2xl border border-emerald-200 p-12 text-center space-y-3">
           <Briefcase className="w-10 h-10 text-slate-400 mx-auto" />
           <h3 className="text-base font-bold text-slate-800">No internship domains matching your search</h3>
-          <p className="text-xs text-slate-500">Try selecting "All Durations" or resetting your search filters.</p>
+          <p className="text-xs text-slate-500">Try resetting your search filters.</p>
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">

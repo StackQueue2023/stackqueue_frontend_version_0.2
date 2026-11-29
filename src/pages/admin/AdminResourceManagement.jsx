@@ -5376,18 +5376,18 @@ export default function AdminResourceManagement({
                           value={editInternshipForm.durationText || '1 Month'}
                           onChange={(e) => {
                             const text = e.target.value;
-                            const weeks = text === '15 Days' ? 2 : text === '30 Days' || text === '1 Month' ? 4 : text === '45 Days' ? 6 : text === '2 Months' ? 8 : text === '3 Months' ? 12 : 24;
+                            const weeks = text === '15 Days' ? 2 : 4;
                             setEditInternshipForm({ ...editInternshipForm, durationText: text, durationWeeks: weeks });
                           }}
                           className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500"
                         >
+                          {editInternshipForm.durationText && !['15 Days', '1 Month'].includes(editInternshipForm.durationText) && (
+                            <option value={editInternshipForm.durationText} disabled>
+                              {editInternshipForm.durationText} (Legacy - Select 15 Days or 1 Month)
+                            </option>
+                          )}
                           <option value="15 Days">15 Days</option>
-                          <option value="30 Days">30 Days</option>
                           <option value="1 Month">1 Month</option>
-                          <option value="45 Days">45 Days</option>
-                          <option value="2 Months">2 Months</option>
-                          <option value="3 Months">3 Months</option>
-                          <option value="6 Months">6 Months</option>
                         </select>
                       </div>
 
@@ -6042,18 +6042,13 @@ export default function AdminResourceManagement({
                         value={internshipForm.durationText || '1 Month'}
                         onChange={(e) => {
                           const text = e.target.value;
-                          const weeks = text === '15 Days' ? 2 : text === '30 Days' || text === '1 Month' ? 4 : text === '45 Days' ? 6 : text === '2 Months' ? 8 : text === '3 Months' ? 12 : 24;
+                          const weeks = text === '15 Days' ? 2 : 4;
                           setInternshipForm({ ...internshipForm, durationText: text, durationWeeks: weeks });
                         }}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-emerald-500"
                       >
                         <option value="15 Days">15 Days</option>
-                        <option value="30 Days">30 Days</option>
                         <option value="1 Month">1 Month</option>
-                        <option value="45 Days">45 Days</option>
-                        <option value="2 Months">2 Months</option>
-                        <option value="3 Months">3 Months</option>
-                        <option value="6 Months">6 Months</option>
                       </select>
                     </div>
 

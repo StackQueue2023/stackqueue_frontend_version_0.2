@@ -349,7 +349,20 @@ export default function InternshipBatchSummarySection({
                       </div>
                     </td>
                     <td className="py-3 px-4 font-bold text-slate-900">{b.internshipDomain || b.courseName || 'Not Available'}</td>
-                    <td className="py-3 px-4 text-slate-600">{b.duration || 'Not Available'}</td>
+                    <td className="py-3 px-4 text-slate-600">
+                      {b.duration ? (
+                        <span className="inline-flex items-center gap-1.5">
+                          <span>{b.duration}</span>
+                          {!['15 Days', '1 Month'].includes(b.duration) && (
+                            <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
+                              Legacy
+                            </span>
+                          )}
+                        </span>
+                      ) : (
+                        'Not Available'
+                      )}
+                    </td>
                     <td className="py-3 px-4 font-mono font-semibold text-slate-800">
                       {feeVal !== null ? `₹${feeVal.toLocaleString('en-IN')}` : 'Not Available'}
                     </td>
@@ -406,7 +419,27 @@ export default function InternshipBatchSummarySection({
               </label>
               <label className="block space-y-1">
                 <span className="font-bold text-slate-700">Duration</span>
-                <input value={batchForm.duration} onChange={(e) => setBatchForm({ ...batchForm, duration: e.target.value })} placeholder="e.g. 15 Days / 6 Weeks" className="w-full border border-slate-200 rounded-lg px-3 py-2" />
+                <select
+                  value={batchForm.duration}
+                  onChange={(e) => setBatchForm({ ...batchForm, duration: e.target.value })}
+                  className="w-full border border-slate-200 rounded-lg px-3 py-2 bg-white"
+                >
+                  {batchForm.duration && !['15 Days', '1 Month'].includes(batchForm.duration) && (
+                    <option value={batchForm.duration} disabled>
+                      {batchForm.duration} (Legacy - Select 15 Days or 1 Month)
+                    </option>
+                  )}
+                  {!batchForm.duration && (
+                    <option value="" disabled>Select duration</option>
+                  )}
+                  <option value="15 Days">15 Days</option>
+                  <option value="1 Month">1 Month</option>
+                </select>
+                {batchForm.duration && !['15 Days', '1 Month'].includes(batchForm.duration) && (
+                  <p className="text-[11px] text-amber-700 font-medium">
+                    Legacy duration detected. Choose 15 Days or 1 Month to update it.
+                  </p>
+                )}
               </label>
               <label className="block space-y-1">
                 <span className="font-bold text-slate-700">Fees (Per Student)</span>
