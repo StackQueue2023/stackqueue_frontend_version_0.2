@@ -10,7 +10,7 @@ const resolveBaseURL = () => {
     const trimmed = envUrl.trim().replace(/\/+$/, '');
     return trimmed.endsWith('/api') ? trimmed : `${trimmed}/api`;
   }
-  return '/api';
+  return 'https://stackqueue-versal-version-0-2.vercel.app/api';
 };
 
 const api = axios.create({
