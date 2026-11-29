@@ -62,20 +62,20 @@ export default function HomePage() {
   const learningJourney = data?.learningJourney || [];
 
   return (
-    <div className="h-full flex flex-col justify-between space-y-3 sm:space-y-4 py-2 sm:py-3 animate-fade-in overflow-hidden">
+    <div className="space-y-4 pb-24 animate-fade-in overflow-hidden">
 
       {/* ═══════════════════════════════════════════════════════════
           1. HERO — 2-COLUMN LAYOUT
           Left: Hero content | Right: Auto-rotating Offers Carousel
          ═══════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-1 sm:pt-2">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 lg:gap-12 items-center">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-3 sm:pt-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16 items-center">
 
           {/* LEFT — Hero Content */}
-          <div className="space-y-4 sm:space-y-5 animate-slide-in-left">
+          <div className="space-y-7 animate-slide-in-left">
             {/* Heading */}
-            <div className="space-y-2">
-              <h1 className="text-3xl sm:text-4xl lg:text-5xl font-black text-[#111827] tracking-tight leading-[1.08]">
+            <div className="space-y-3">
+              <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black text-[#111827] tracking-tight leading-[1.1]">
                 Build Your IT Career with{' '}
                 <span className="bg-gradient-to-r from-[#E02B91] to-[#8B2BE2] bg-clip-text text-transparent">
                   STACK QUEUE
@@ -136,8 +136,8 @@ export default function HomePage() {
           </div>
 
           {/* RIGHT — Special Offers Carousel */}
-          <div className="animate-slide-in-right hidden sm:block">
-            <div className="h-[260px] lg:h-[310px] relative">
+          <div className="animate-slide-in-right">
+            <div className="h-[360px] sm:h-[380px] relative">
               <OffersCarousel offers={specialOffers} />
             </div>
           </div>
@@ -148,15 +148,15 @@ export default function HomePage() {
       {/* ═══════════════════════════════════════════════════════════
           3. COMPANY NUMBERS & SCALE — Asymmetric Bento Layout
          ═══════════════════════════════════════════════════════════ */}
-      <section className="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pb-2">
-        <div className="text-center max-w-2xl mx-auto mb-4 sm:mb-5 space-y-1">
-          <span className="inline-flex items-center px-3 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#E02B91] border border-pink-200 shadow-sm">
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="text-center max-w-2xl mx-auto mb-12 space-y-2">
+          <span className="inline-flex items-center px-3.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-wider bg-white text-[#E02B91] border border-pink-200 shadow-sm">
             Proven Industry Impact
           </span>
-          <h2 className="text-2xl sm:text-3xl font-black text-[#111827]">
+          <h2 className="text-3xl sm:text-4xl font-black text-[#111827]">
             Company Numbers & Scale
           </h2>
-          <p className="text-xs sm:text-sm text-[#4B5563]">
+          <p className="text-sm text-[#4B5563]">
             Real metrics driven by active student enrollments, product deployments, and institutional partnerships.
           </p>
         </div>

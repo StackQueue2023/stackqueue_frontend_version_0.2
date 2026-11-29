@@ -118,20 +118,17 @@ function AuthLayout() {
   );
 }
 
-// Public Layout (Navbar + Page + Footer; locks vertical scroll on Home Page '/')
+// Public Layout (Navbar + Page + Footer)
 function PublicLayout() {
-  const location = useLocation();
-  const isHomePage = location.pathname === '/';
-
   return (
-    <div className={`${isHomePage ? 'h-[100dvh] overflow-hidden' : 'min-h-screen'} flex flex-col bg-white text-[#172033] overflow-x-hidden`}>
+    <div className="min-h-screen flex flex-col bg-white text-[#172033] overflow-x-hidden">
       <Navbar />
-      <main className={`flex-1 ${isHomePage ? 'min-h-0 overflow-hidden' : ''}`}>
+      <main className="flex-1">
         <ErrorBoundary>
           <Outlet />
         </ErrorBoundary>
       </main>
-      {!isHomePage && <Footer />}
+      <Footer />
     </div>
   );
 }

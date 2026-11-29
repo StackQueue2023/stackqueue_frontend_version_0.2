@@ -10,22 +10,39 @@ import {
 export default function AboutUsPage() {
   const leadership = [
     {
-      name: 'Dr. Eleanor Vance',
-      role: 'Institute Director & Curriculum Lead',
-      bio: 'Former Big Tech Principal Architect with 18+ years mentoring university graduates into top-tier tech roles.',
-      avatar: 'E'
+      name: 'Jeeva Aravinth J V',
+      role: 'CEO',
+      bio: 'Driving the vision, academic strategy, and industry partnerships at Stack Queue Technologies.',
+      avatar: 'J',
+      photo: '/team/jeeva.jpg'
     },
     {
-      name: 'Prof. Marcus Miller',
-      role: 'Head of Technical Mentorship',
-      bio: 'Competitive programming mentor, author of dynamic programming problem sets, and veteran fullstack trainer.',
-      avatar: 'M'
+      name: 'Manikandan O',
+      role: 'CFO',
+      bio: 'Leading financial governance, institutional operations, and sustainable growth initiatives.',
+      avatar: 'M',
+      photo: '/team/manikandan.jpg'
     },
     {
-      name: 'Sarah Tanaka',
-      role: 'Senior System Architect & Game Engine Lead',
-      bio: 'Pioneer of interactive sandbox compilers and gamified learning mechanics for frontend & backend engineers.',
-      avatar: 'S'
+      name: 'Elavarasi M',
+      role: 'Manager',
+      bio: 'Coordinating training programs, student success workflows, and day-to-day academic operations.',
+      avatar: 'E',
+      photo: '/team/elavarasi.jpg'
+    },
+    {
+      name: 'Soundhariya K',
+      role: 'Technical Trainer',
+      bio: 'Mentoring students through hands-on coding, practical assessments, and real-world project development.',
+      avatar: 'S',
+      photo: '/team/soundhariya.jpg'
+    },
+    {
+      name: 'Dhanush O',
+      role: 'Technical Trainer',
+      bio: 'Guiding learners through practical coding exercises, debugging sessions, and industry-ready project workflows.',
+      avatar: 'D',
+      photo: '/team/dhanush.jpg'
     }
   ];
 
@@ -193,7 +210,7 @@ export default function AboutUsPage() {
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
             <div className="bg-white p-6 rounded-2xl border border-[#E5E7EB] shadow-xs">
               <p className="text-2xl font-bold text-[#E02B91] mb-2">1,100+</p>
               <h3 className="text-sm font-bold text-[#111827] mb-2">Interactive Game Levels</h3>
@@ -241,15 +258,23 @@ export default function AboutUsPage() {
           </p>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-5">
           {leadership.map((member) => (
             <div
               key={member.name}
               className="bg-white p-6 rounded-2xl border border-[#E5E7EB] shadow-xs hover:shadow-md transition text-center"
             >
-              <div className="bg-white w-16 h-16 rounded-full text-sq-gradient font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-[#9333EA]">
-                {member.avatar}
-              </div>
+              {member.photo ? (
+                <img
+                  src={member.photo}
+                  alt={member.name}
+                  className="bg-white w-16 h-16 rounded-full object-cover mx-auto mb-4 shadow-sm border-2 border-[#9333EA]"
+                />
+              ) : (
+                <div className="bg-white w-16 h-16 rounded-full text-sq-gradient font-black text-2xl flex items-center justify-center mx-auto mb-4 shadow-sm border border-[#9333EA]">
+                  {member.avatar}
+                </div>
+              )}
               <h3 className="text-base font-bold text-[#111827]">{member.name}</h3>
               <p className="text-xs font-semibold text-[#E02B91] mb-3">{member.role}</p>
               <p className="text-xs text-[#4B5563] leading-relaxed">{member.bio}</p>
