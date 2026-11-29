@@ -47,6 +47,7 @@ export default function AdminResourceManagement({
   const cachedDomainData = api.peekCache?.('/admin/management/all');
   const [data, setData] = useState(cachedDomainData?.data || { courses: [], internships: [], projects: [] });
   const [loading, setLoading] = useState(!cachedDomainData);
+  const [fetchError, setFetchError] = useState(null);
 
   useEffect(() => {
     if (typeof onCountsChange === 'function') {
@@ -435,6 +436,7 @@ export default function AdminResourceManagement({
   // Fetch all domain data from database
   const fetchDomainData = useCallback(async (isSilent = false) => {
     if (!isSilent) setLoading(true);
+    setFetchError(null);
     try {
       const res = await api.get('/admin/management/all');
       if (res.data?.success) {
@@ -445,10 +447,15 @@ export default function AdminResourceManagement({
         if (res.data.data?.domains) {
           setTechnicalDomains(res.data.data.domains);
         }
+      } else {
+        const msg = res.data?.message || 'Unexpected response while loading courses from database.';
+        setFetchError(msg);
       }
     } catch (err) {
       console.error('Error fetching domain data:', err);
-      showToast('Error loading domain records from database.');
+      const errMsg = err.response?.data?.message || err.userMessage || err.message || 'Error loading domain records from database.';
+      setFetchError(errMsg);
+      showToast(errMsg);
     } finally {
       setLoading(false);
     }
@@ -4175,7 +4182,20 @@ export default function AdminResourceManagement({
               {/* 1. COURSES TAB CONTENT */}
               {activeTab === 'course' && (
                 <div className="space-y-4">
-                  {filteredCourses.length === 0 ? (
+                  {fetchError ? (
+                    <div className="bg-rose-50 rounded-3xl border border-rose-200 p-10 text-center space-y-3">
+                      <AlertTriangle className="w-10 h-10 text-rose-500 mx-auto" />
+                      <p className="text-sm font-black text-rose-900">Failed to load courses from backend API</p>
+                      <p className="text-xs font-medium text-rose-700 max-w-md mx-auto">{fetchError}</p>
+                      <button
+                        type="button"
+                        onClick={() => fetchDomainData(false)}
+                        className="bg-white px-5 py-2.5 text-rose-700 font-bold text-xs rounded-xl border border-rose-300 hover:bg-rose-100 transition cursor-pointer"
+                      >
+                        Retry Loading Courses
+                      </button>
+                    </div>
+                  ) : filteredCourses.length === 0 ? (
                     <div className="bg-white rounded-3xl border-2 border-dashed border-slate-200 p-12 text-center space-y-3">
                       <BookOpen className="w-10 h-10 text-slate-300 mx-auto" />
                       <p className="text-sm font-black text-slate-700">No Course records found in database</p>
