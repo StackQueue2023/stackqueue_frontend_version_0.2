@@ -185,13 +185,13 @@ export default function CollegeTrainingAnalyticsPage() {
           <AnalyticsPeakCard
             categoryTitle="College Spotlight"
             badgeText="Rank #1 Peak Institution"
-            title={peakCollege.name || 'KSR College of Technology'}
-            subtitle={`Partner Institution • ${peakProgram.title || 'Full Stack Cloud Training'}`}
-            primaryMetric={peakCollege.studentCount || 28}
+            title={peakCollege.name || 'No Partner Colleges'}
+            subtitle={peakCollege.name ? `Partner Institution • ${peakProgram.title || 'College Training'}` : 'No active partner institutions in database'}
+            primaryMetric={peakCollege.studentCount ?? 0}
             primaryLabel="Participating Students"
             secondaryMetrics={[
               { label: 'Cohorts', value: `${totalBatches} Batches` },
-              { label: 'Attendance', value: '94%' }
+              { label: 'Attendance', value: `${data?.attendanceRate ?? 0}%` }
             ]}
             gradient="from-pink-950 via-rose-950 to-slate-900"
             accentColor="text-pink-400"
@@ -242,7 +242,7 @@ export default function CollegeTrainingAnalyticsPage() {
           />
           <AnalyticsKpiCard
             title="Attendance Telemetry"
-            value="94%"
+            value={`${data?.attendanceRate ?? 0}%`}
             subtitle="Session presence average"
             icon={Clock}
             color="emerald"
