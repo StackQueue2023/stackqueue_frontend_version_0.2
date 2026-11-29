@@ -94,7 +94,12 @@ export default function Footer() {
 
         {/* Bottom Bar: Legal & Copyright */}
         <div className="mt-12 pt-8 border-t border-[#E5E7EB] flex flex-col sm:flex-row items-center justify-between text-xs text-[#6B7280] gap-4">
-          <p>&copy; {new Date().getFullYear()} Stack Queue Technologies Inc. All rights reserved. Inclusive Learning — Educational Training &amp; Product Development.</p>
+          <div className="space-y-1 text-center sm:text-left">
+            <p>&copy; {new Date().getFullYear()} Stack Queue Technologies Inc. All rights reserved. Inclusive Learning — Educational Training &amp; Product Development.</p>
+            <p className="text-xs font-medium tracking-wide text-[#4B5563]">
+              Developed by <span className="font-semibold text-[#111827]">Elavarasi M</span>
+            </p>
+          </div>
           <div className="flex items-center space-x-6">
             <Link to="/about" className="hover:text-[#E02B91] transition">Privacy Policy</Link>
             <Link to="/about" className="hover:text-[#E02B91] transition">Terms &amp; Conditions</Link>
