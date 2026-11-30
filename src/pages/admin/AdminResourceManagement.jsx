@@ -5187,10 +5187,12 @@ export default function AdminResourceManagement({
                             handleOpenAddDomain();
                             return;
                           }
+                          const matchedDom = technicalDomains.find(d => d.name?.toLowerCase() === val.toLowerCase());
                           setEditCourseForm(prev => ({
                             ...prev,
                             domain: val,
-                            category: val
+                            category: val,
+                            domainId: matchedDom?._id || ''
                           }));
                         }}
                         className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-purple-400"
@@ -7398,10 +7400,12 @@ export default function AdminResourceManagement({
                       handleOpenAddDomain();
                       return;
                     }
+                    const matchedDom = technicalDomains.find(d => d.name?.toLowerCase() === val.toLowerCase());
                     setEditCourseForm(prev => ({
                       ...prev,
                       domain: val,
-                      category: val
+                      category: val,
+                      domainId: matchedDom?._id || ''
                     }));
                   }}
                   className="w-full bg-white border border-slate-200 rounded-xl px-3.5 py-2 text-xs font-semibold text-slate-900 focus:ring-2 focus:ring-purple-400"
