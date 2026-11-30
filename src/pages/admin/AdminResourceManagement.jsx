@@ -4090,30 +4090,6 @@ export default function AdminResourceManagement({
                   </p>
                 </div>
               )}
-
-              {/* Orphaned Questions Diagnostic Pill / Alert */}
-              {(overallQuestionStats?.counts?.orphaned ?? 0) > 0 && (
-                <div className="bg-amber-50/80 border border-amber-200/80 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs mt-3">
-                  <div className="flex items-center gap-2.5">
-                    <span className="flex h-2.5 w-2.5 rounded-full bg-amber-500 animate-pulse shrink-0" />
-                    <div>
-                      <p className="font-bold text-amber-900">
-                        {overallQuestionStats.counts.orphaned} Orphaned Questions Isolated in Database
-                      </p>
-                      <p className="text-[11px] text-amber-700 font-medium">
-                        These questions belonged to previously deleted courses and are securely preserved in MongoDB without polluting your active catalog counts.
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={handleOpenOrphanedModal}
-                    className="px-3.5 py-1.5 bg-white text-amber-800 border border-amber-300 rounded-xl text-xs font-bold hover:bg-amber-100/60 transition cursor-pointer shrink-0 shadow-2xs"
-                  >
-                    Inspect & Recover
-                  </button>
-                </div>
-              )}
             </div>
           )}
 
