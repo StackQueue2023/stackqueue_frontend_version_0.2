@@ -203,24 +203,24 @@ export default function Cad3DWorkspace({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl text-slate-100">
+    <div className="flex flex-col h-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm text-slate-900">
       {/* CAD Studio Header Toolbar */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-100 border-b border-slate-200 text-xs">
         <div className="flex items-center space-x-2">
           <div className="flex items-center space-x-1.5 font-bold text-sky-400">
             <Box className="w-4 h-4" />
             <span>3D CAD Parametric Studio</span>
           </div>
 
-          <div className="h-4 w-px bg-slate-800" />
+          <div className="h-4 w-px bg-slate-100" />
 
           {/* View Presets */}
-          <div className="flex items-center space-x-1 bg-slate-900 p-0.5 rounded-lg border border-slate-800">
+          <div className="flex items-center space-x-1 bg-white p-0.5 rounded-lg border border-slate-200">
             {['iso', 'front', 'top', 'right'].map(v => (
               <button
                 key={v}
                 onClick={() => setPresetView(v)}
-                className="px-2 py-1 rounded text-[10px] font-mono uppercase text-slate-400 hover:text-white hover:bg-slate-800 transition"
+                className="px-2 py-1 rounded text-[10px] font-mono uppercase text-slate-600 hover:text-slate-900 hover:bg-slate-100 transition"
               >
                 {v}
               </button>
@@ -228,31 +228,31 @@ export default function Cad3DWorkspace({
           </div>
 
           {/* Orbit Controls */}
-          <div className="flex items-center space-x-1 text-[11px] text-slate-400">
+          <div className="flex items-center space-x-1 text-[11px] text-slate-600">
             <button
               onClick={() => setRotation(r => ({ ...r, y: r.y - 15 }))}
-              className="p-1 hover:bg-slate-800 rounded text-slate-300"
+              className="p-1 hover:bg-slate-100 rounded text-slate-700"
               title="Rotate Left"
             >
               ↺
             </button>
             <button
               onClick={() => setRotation(r => ({ ...r, y: r.y + 15 }))}
-              className="p-1 hover:bg-slate-800 rounded text-slate-300"
+              className="p-1 hover:bg-slate-100 rounded text-slate-700"
               title="Rotate Right"
             >
               ↻
             </button>
             <button
               onClick={() => setZoom(z => Math.max(0.6, z - 0.1))}
-              className="px-1.5 py-0.5 hover:bg-slate-800 rounded font-bold"
+              className="px-1.5 py-0.5 hover:bg-slate-100 rounded font-bold"
               title="Zoom Out"
             >
               -
             </button>
             <button
               onClick={() => setZoom(z => Math.min(2.5, z + 0.1))}
-              className="px-1.5 py-0.5 hover:bg-slate-800 rounded font-bold"
+              className="px-1.5 py-0.5 hover:bg-slate-100 rounded font-bold"
               title="Zoom In"
             >
               +
@@ -262,7 +262,7 @@ export default function Cad3DWorkspace({
 
         {/* Right Status & Submit */}
         <div className="flex items-center space-x-3">
-          <span className="text-[11px] text-slate-400 font-mono flex items-center space-x-1">
+          <span className="text-[11px] text-slate-600 font-mono flex items-center space-x-1">
             <span className={`w-2 h-2 rounded-full ${saveStatus === 'saving' ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
             <span>{saveStatus === 'saving' ? 'Auto-saving...' : 'Auto-saved'}</span>
           </span>
@@ -270,7 +270,7 @@ export default function Cad3DWorkspace({
           <button
             onClick={handleValidateAndSubmit}
             disabled={isSubmitting}
-            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-sky-500/20 disabled:opacity-50 transition"
+            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-600 hover:to-indigo-700 text-slate-900 rounded-xl text-xs font-bold shadow-md shadow-sky-500/20 disabled:opacity-50 transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Evaluating 3D Model...' : 'Verify 3D Geometry'}</span>
@@ -281,9 +281,9 @@ export default function Cad3DWorkspace({
       {/* Main CAD Viewport & Panels */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Feature Tree Panel */}
-        <div className="w-56 bg-slate-950/80 border-r border-slate-800 p-3 flex flex-col justify-between overflow-y-auto">
+        <div className="w-56 bg-slate-100/80 border-r border-slate-200 p-3 flex flex-col justify-between overflow-y-auto">
           <div className="space-y-4">
-            <div className="flex items-center space-x-1.5 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+            <div className="flex items-center space-x-1.5 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
               <Layers className="w-3.5 h-3.5" />
               <span>Model Feature Tree</span>
             </div>
@@ -298,7 +298,7 @@ export default function Cad3DWorkspace({
                   className={`p-2 rounded-lg text-xs cursor-pointer border transition ${
                     activeSketchIndex === idx
                       ? 'bg-sky-950 border-sky-500 text-sky-200'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -322,7 +322,7 @@ export default function Cad3DWorkspace({
                   className={`p-2 rounded-lg text-xs cursor-pointer border transition ${
                     activeFeatureIndex === idx
                       ? 'bg-indigo-950 border-indigo-500 text-indigo-200'
-                      : 'bg-slate-900 border-slate-800 text-slate-400 hover:text-white'
+                      : 'bg-white border-slate-200 text-slate-600 hover:text-slate-900'
                   }`}
                 >
                   <div className="flex items-center justify-between">
@@ -338,8 +338,8 @@ export default function Cad3DWorkspace({
           </div>
 
           {/* Real-time Physical Properties Widget */}
-          <div className="bg-slate-900/90 border border-slate-800 rounded-xl p-3 space-y-2 mt-4">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Physical Analysis</span>
+          <div className="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2 mt-4">
+            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Physical Analysis</span>
             <div className="text-[11px] space-y-1 font-mono">
               <div className="flex justify-between">
                 <span className="text-slate-500">Volume:</span>
@@ -358,33 +358,33 @@ export default function Cad3DWorkspace({
         </div>
 
         {/* Center: 3D Canvas Viewport */}
-        <div className="flex-1 bg-slate-900/40 relative flex items-center justify-center p-4">
+        <div className="flex-1 bg-slate-50 relative flex items-center justify-center p-4">
           <canvas
             ref={canvasRef}
             width={480}
             height={360}
-            className="rounded-2xl border border-slate-800/80 shadow-2xl bg-gradient-to-b from-slate-950 to-slate-900"
+            className="rounded-2xl border border-slate-200 shadow-sm bg-gradient-to-b from-slate-950 to-slate-900"
           />
 
           {/* Compass / Orientation Indicator */}
-          <div className="absolute bottom-6 left-6 flex items-center space-x-1.5 bg-slate-950/80 border border-slate-800 px-3 py-1.5 rounded-full text-xs text-slate-400 font-mono">
+          <div className="absolute bottom-6 left-6 flex items-center space-x-1.5 bg-slate-100/80 border border-slate-200 px-3 py-1.5 rounded-full text-xs text-slate-600 font-mono">
             <Compass className="w-3.5 h-3.5 text-sky-400" />
             <span>Rot: X:{rotation.x}° Y:{rotation.y}°</span>
           </div>
         </div>
 
         {/* Right Parametric Inspector */}
-        <div className="w-64 bg-slate-950/90 border-l border-slate-800 p-4 overflow-y-auto space-y-4">
-          <div className="flex items-center space-x-1.5 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+        <div className="w-64 bg-slate-100/90 border-l border-slate-200 p-4 overflow-y-auto space-y-4">
+          <div className="flex items-center space-x-1.5 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
             <Sliders className="w-3.5 h-3.5" />
             <span>Parametric Dimensions</span>
           </div>
 
           {/* 2D Dimensions Form */}
-          <div className="space-y-3 text-xs bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+          <div className="space-y-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
             <span className="text-[11px] font-bold text-sky-400">Sketch Dimensions</span>
             <div>
-              <label className="text-[10px] text-slate-400">Profile Width (mm)</label>
+              <label className="text-[10px] text-slate-600">Profile Width (mm)</label>
               <input
                 type="number"
                 min="10"
@@ -395,11 +395,11 @@ export default function Cad3DWorkspace({
                   const nextSk = sketches.map((s, idx) => idx === activeSketchIndex ? { ...s, width: val } : s);
                   updateSketches(nextSk);
                 }}
-                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-white font-mono text-xs"
+                className="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-slate-900 font-mono text-xs"
               />
             </div>
             <div>
-              <label className="text-[10px] text-slate-400">Profile Height (mm)</label>
+              <label className="text-[10px] text-slate-600">Profile Height (mm)</label>
               <input
                 type="number"
                 min="10"
@@ -410,16 +410,16 @@ export default function Cad3DWorkspace({
                   const nextSk = sketches.map((s, idx) => idx === activeSketchIndex ? { ...s, height: val } : s);
                   updateSketches(nextSk);
                 }}
-                className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1 text-white font-mono text-xs"
+                className="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1 text-slate-900 font-mono text-xs"
               />
             </div>
           </div>
 
           {/* 3D Extrusion Depth Form */}
-          <div className="space-y-3 text-xs bg-slate-900/60 p-3 rounded-xl border border-slate-800/80">
+          <div className="space-y-3 text-xs bg-slate-50 p-3 rounded-xl border border-slate-200">
             <span className="text-[11px] font-bold text-indigo-400">Extrusion Depth</span>
             <div>
-              <div className="flex justify-between text-[10px] text-slate-400 mb-1">
+              <div className="flex justify-between text-[10px] text-slate-600 mb-1">
                 <span>Depth: {currentFeature?.depth || 25} mm</span>
               </div>
               <input

@@ -126,16 +126,16 @@ export default function CloudArchitectureWorkspace({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl text-slate-100">
+    <div className="flex flex-col h-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm text-slate-900">
       {/* Cloud Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-100 border-b border-slate-200 text-xs">
         <div className="flex items-center space-x-2">
           <div className="flex items-center space-x-1.5 font-bold text-amber-400">
             <Cloud className="w-4 h-4" />
             <span>Cloud Architecture & DevOps Topology Studio</span>
           </div>
 
-          <div className="h-4 w-px bg-slate-800" />
+          <div className="h-4 w-px bg-slate-100" />
 
           {connectSourceId && (
             <span className="text-[11px] bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-lg border border-amber-500/40 animate-pulse">
@@ -146,7 +146,7 @@ export default function CloudArchitectureWorkspace({
 
         {/* Right Status & Submit */}
         <div className="flex items-center space-x-3">
-          <span className="text-[11px] text-slate-400 font-mono flex items-center space-x-1">
+          <span className="text-[11px] text-slate-600 font-mono flex items-center space-x-1">
             <span className={`w-2 h-2 rounded-full ${saveStatus === 'saving' ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
             <span>{saveStatus === 'saving' ? 'Auto-saving...' : 'Auto-saved'}</span>
           </span>
@@ -154,7 +154,7 @@ export default function CloudArchitectureWorkspace({
           <button
             onClick={handleValidateAndSubmit}
             disabled={isSubmitting}
-            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 disabled:opacity-50 transition"
+            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-amber-500 to-indigo-600 hover:from-amber-600 hover:to-indigo-700 text-slate-900 rounded-xl text-xs font-bold shadow-md shadow-amber-500/20 disabled:opacity-50 transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Verifying Topology...' : 'Validate Cloud Architecture'}</span>
@@ -165,8 +165,8 @@ export default function CloudArchitectureWorkspace({
       {/* Main Canvas & Panels */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Services Palette */}
-        <div className="w-56 bg-slate-950/80 border-r border-slate-800 p-3 flex flex-col space-y-3 overflow-y-auto">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Cloud Catalog</span>
+        <div className="w-56 bg-slate-100/80 border-r border-slate-200 p-3 flex flex-col space-y-3 overflow-y-auto">
+          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider">Cloud Catalog</span>
           <div className="space-y-1.5">
             {CLOUD_SERVICES.map(svc => {
               const Icon = svc.icon;
@@ -174,13 +174,13 @@ export default function CloudArchitectureWorkspace({
                 <button
                   key={svc.type}
                   onClick={() => handleAddService(svc)}
-                  className="w-full flex items-center space-x-2.5 p-2 rounded-xl bg-slate-900 border border-slate-800 hover:border-amber-500/60 hover:bg-slate-800/80 text-left transition group"
+                  className="w-full flex items-center space-x-2.5 p-2 rounded-xl bg-white border border-slate-200 hover:border-amber-500/60 hover:bg-slate-100 text-left transition group"
                 >
                   <div className="w-7 h-7 rounded-lg bg-amber-500/10 text-amber-400 flex items-center justify-center group-hover:scale-105 transition">
                     <Icon className="w-4 h-4" />
                   </div>
                   <div className="truncate">
-                    <p className="text-xs font-semibold text-slate-200 truncate">{svc.name}</p>
+                    <p className="text-xs font-semibold text-slate-800 truncate">{svc.name}</p>
                     <p className="text-[10px] text-slate-500 capitalize">{svc.category}</p>
                   </div>
                 </button>
@@ -190,8 +190,8 @@ export default function CloudArchitectureWorkspace({
         </div>
 
         {/* Center: Topology Canvas Viewport */}
-        <div className="flex-1 bg-slate-900/60 p-6 overflow-auto relative">
-          <div className="min-w-[650px] min-h-[400px] border border-dashed border-slate-800 rounded-2xl relative p-4 bg-slate-950/40">
+        <div className="flex-1 bg-slate-50 p-6 overflow-auto relative">
+          <div className="min-w-[650px] min-h-[400px] border border-dashed border-slate-200 rounded-2xl relative p-4 bg-slate-100/40">
             {/* Draw active nodes */}
             {nodes.map(node => {
               const isSelected = selectedNodeId === node.id;
@@ -212,7 +212,7 @@ export default function CloudArchitectureWorkspace({
                   className={`rounded-2xl border transition cursor-pointer select-none ${
                     node.type === 'vpc'
                       ? 'border-dashed border-amber-500/40 bg-amber-950/10 p-3'
-                      : 'border-slate-700 bg-slate-900/95 shadow-xl p-3 hover:border-amber-400'
+                      : 'border-slate-300 bg-white shadow-xl p-3 hover:border-amber-400'
                   } ${isSelected ? 'ring-2 ring-amber-400' : ''} ${
                     isConnectSource ? 'ring-2 ring-emerald-400 animate-pulse' : ''
                   }`}
@@ -220,7 +220,7 @@ export default function CloudArchitectureWorkspace({
                   <div className="flex items-center justify-between">
                     <div className="flex items-center space-x-1.5">
                       <div className="w-2 h-2 rounded-full bg-emerald-400" />
-                      <span className="text-xs font-bold text-white truncate">{node.name}</span>
+                      <span className="text-xs font-bold text-slate-900 truncate">{node.name}</span>
                     </div>
                     {node.type !== 'vpc' && (
                       <button
@@ -229,7 +229,7 @@ export default function CloudArchitectureWorkspace({
                           handleStartConnect(node.id);
                         }}
                         className={`p-1 rounded-md text-[10px] ${
-                          isConnectSource ? 'bg-emerald-500 text-white' : 'bg-slate-800 text-slate-400 hover:text-white'
+                          isConnectSource ? 'bg-emerald-500 text-slate-900' : 'bg-slate-100 text-slate-600 hover:text-slate-900'
                         }`}
                         title="Connect wire to another node"
                       >
@@ -239,7 +239,7 @@ export default function CloudArchitectureWorkspace({
                   </div>
 
                   {node.type !== 'vpc' && (
-                    <div className="mt-2 text-[10px] text-slate-400 font-mono space-y-0.5">
+                    <div className="mt-2 text-[10px] text-slate-600 font-mono space-y-0.5">
                       {node.instanceType && <p>Type: {node.instanceType}</p>}
                       {node.engine && <p>Engine: {node.engine}</p>}
                       {node.cidr && <p>CIDR: {node.cidr}</p>}
@@ -251,8 +251,8 @@ export default function CloudArchitectureWorkspace({
           </div>
 
           {/* Connection Links Table */}
-          <div className="mt-4 bg-slate-950/80 border border-slate-800 rounded-xl p-3">
-            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-2">Network Routing Links</span>
+          <div className="mt-4 bg-slate-100/80 border border-slate-200 rounded-xl p-3">
+            <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block mb-2">Network Routing Links</span>
             <div className="flex flex-wrap gap-2 text-xs">
               {connections.map((c, idx) => {
                 const source = nodes.find(n => n.id === c.from);
@@ -260,7 +260,7 @@ export default function CloudArchitectureWorkspace({
                 return (
                   <span
                     key={idx}
-                    className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-700 text-slate-300 font-mono text-[11px]"
+                    className="flex items-center space-x-1.5 px-2.5 py-1 rounded-lg bg-white border border-slate-300 text-slate-700 font-mono text-[11px]"
                   >
                     <span>{source?.name || c.from}</span>
                     <span className="text-amber-400">➔</span>
@@ -274,12 +274,12 @@ export default function CloudArchitectureWorkspace({
         </div>
 
         {/* Right Inspector */}
-        <div className="w-64 bg-slate-950/90 border-l border-slate-800 p-4 space-y-4">
-          <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Service Configuration</span>
+        <div className="w-64 bg-slate-100/90 border-l border-slate-200 p-4 space-y-4">
+          <span className="text-[10px] font-bold text-slate-600 uppercase tracking-wider block">Service Configuration</span>
           {selectedNode ? (
             <div className="space-y-3 text-xs">
               <div>
-                <label className="text-[10px] text-slate-400">Node Label</label>
+                <label className="text-[10px] text-slate-600">Node Label</label>
                 <input
                   type="text"
                   value={selectedNode.name}
@@ -287,20 +287,20 @@ export default function CloudArchitectureWorkspace({
                     const next = nodes.map(n => n.id === selectedNode.id ? { ...n, name: e.target.value } : n);
                     updateNodes(next);
                   }}
-                  className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white"
+                  className="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900"
                 />
               </div>
 
               {selectedNode.type === 'ec2' && (
                 <div>
-                  <label className="text-[10px] text-slate-400">Compute Instance Size</label>
+                  <label className="text-[10px] text-slate-600">Compute Instance Size</label>
                   <select
                     value={selectedNode.instanceType || 't3.micro'}
                     onChange={(e) => {
                       const next = nodes.map(n => n.id === selectedNode.id ? { ...n, instanceType: e.target.value } : n);
                       updateNodes(next);
                     }}
-                    className="w-full mt-1 bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-white font-mono"
+                    className="w-full mt-1 bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 text-slate-900 font-mono"
                   >
                     <option value="t3.nano">t3.nano (0.5 GB RAM)</option>
                     <option value="t3.micro">t3.micro (1.0 GB RAM)</option>

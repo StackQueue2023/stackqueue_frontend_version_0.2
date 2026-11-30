@@ -108,16 +108,16 @@ export default function SqlDatabaseWorkspace({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl text-slate-100">
+    <div className="flex flex-col h-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm text-slate-900">
       {/* Studio Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-100 border-b border-slate-200 text-xs">
         <div className="flex items-center space-x-2">
           <div className="flex items-center space-x-1.5 font-bold text-cyan-400">
             <Database className="w-4 h-4" />
             <span>Interactive SQL & Relational DBMS Studio</span>
           </div>
 
-          <div className="h-4 w-px bg-slate-800" />
+          <div className="h-4 w-px bg-slate-100" />
 
           {/* Quick Table Switcher */}
           <div className="flex items-center space-x-1">
@@ -126,7 +126,7 @@ export default function SqlDatabaseWorkspace({
                 key={tbl}
                 onClick={() => setActiveTable(tbl)}
                 className={`px-2.5 py-1 rounded-lg text-xs font-mono transition ${
-                  activeTable === tbl ? 'bg-cyan-950 border border-cyan-500/50 text-cyan-300 font-bold' : 'text-slate-400 hover:text-white'
+                  activeTable === tbl ? 'bg-cyan-950 border border-cyan-500/50 text-cyan-300 font-bold' : 'text-slate-600 hover:text-slate-900'
                 }`}
               >
                 {tbl}
@@ -137,7 +137,7 @@ export default function SqlDatabaseWorkspace({
 
         {/* Right Status & Actions */}
         <div className="flex items-center space-x-3">
-          <span className="text-[11px] text-slate-400 font-mono flex items-center space-x-1">
+          <span className="text-[11px] text-slate-600 font-mono flex items-center space-x-1">
             <span className={`w-2 h-2 rounded-full ${saveStatus === 'saving' ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
             <span>{saveStatus === 'saving' ? 'Auto-saving...' : 'Auto-saved'}</span>
           </span>
@@ -145,7 +145,7 @@ export default function SqlDatabaseWorkspace({
           <button
             onClick={handleExecuteQuery}
             disabled={isRunning}
-            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-white rounded-xl text-xs font-bold transition shadow-sm"
+            className="flex items-center space-x-1.5 px-3.5 py-1.5 bg-cyan-600 hover:bg-cyan-500 text-slate-900 rounded-xl text-xs font-bold transition shadow-sm"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             <span>{isRunning ? 'Running Query...' : 'Run Query'}</span>
@@ -154,7 +154,7 @@ export default function SqlDatabaseWorkspace({
           <button
             onClick={handleValidateAndSubmit}
             disabled={isSubmitting}
-            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-cyan-500/20 disabled:opacity-50 transition"
+            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-cyan-500 to-indigo-600 hover:from-cyan-600 hover:to-indigo-700 text-slate-900 rounded-xl text-xs font-bold shadow-md shadow-cyan-500/20 disabled:opacity-50 transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Evaluating...' : 'Submit SQL'}</span>
@@ -165,16 +165,16 @@ export default function SqlDatabaseWorkspace({
       {/* Main Studio Viewport */}
       <div className="flex flex-1 overflow-hidden">
         {/* Left Schema Browser */}
-        <div className="w-56 bg-slate-950/80 border-r border-slate-800 p-3 flex flex-col space-y-3 overflow-y-auto">
-          <div className="flex items-center space-x-1.5 text-slate-400 font-bold uppercase tracking-wider text-[10px]">
+        <div className="w-56 bg-slate-100/80 border-r border-slate-200 p-3 flex flex-col space-y-3 overflow-y-auto">
+          <div className="flex items-center space-x-1.5 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
             <Table className="w-3.5 h-3.5" />
             <span>Schema: {activeTable}</span>
           </div>
 
           <div className="space-y-1">
             {TABLES[activeTable]?.map(c => (
-              <div key={c.col} className="p-2 rounded-lg bg-slate-900 border border-slate-800/80 text-xs font-mono">
-                <span className="text-white font-bold block">{c.col}</span>
+              <div key={c.col} className="p-2 rounded-lg bg-white border border-slate-200 text-xs font-mono">
+                <span className="text-slate-900 font-bold block">{c.col}</span>
                 <span className="text-[10px] text-cyan-400">{c.type}</span>
               </div>
             ))}
@@ -182,20 +182,20 @@ export default function SqlDatabaseWorkspace({
         </div>
 
         {/* Center: SQL Editor & Output */}
-        <div className="flex-1 flex flex-col overflow-hidden bg-slate-950">
+        <div className="flex-1 flex flex-col overflow-hidden bg-slate-100">
           {/* SQL Editor Area */}
           <div className="flex-1 p-3 flex flex-col">
             <textarea
               value={query}
               onChange={(e) => handleQueryChange(e.target.value)}
               placeholder="WRITE YOUR SQL QUERY HERE..."
-              className="flex-1 bg-slate-900/90 text-cyan-100 font-mono text-xs p-3 rounded-xl border border-slate-800 outline-none resize-none focus:border-cyan-500/60"
+              className="flex-1 bg-slate-50 text-slate-900 font-mono text-xs p-3 rounded-xl border border-slate-200 outline-none resize-none focus:border-cyan-500/60"
             />
           </div>
 
           {/* Results Console */}
-          <div className="h-56 border-t border-slate-800 bg-slate-950 p-3 overflow-y-auto font-mono text-xs">
-            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800/80 text-slate-400 text-[11px]">
+          <div className="h-56 border-t border-slate-200 bg-slate-100 p-3 overflow-y-auto font-mono text-xs">
+            <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-200 text-slate-600 text-[11px]">
               <span className="flex items-center space-x-1 font-bold">
                 <Terminal className="w-3.5 h-3.5" />
                 <span>Query Result Output</span>
@@ -208,7 +208,7 @@ export default function SqlDatabaseWorkspace({
             </div>
 
             {runResult ? (
-              <pre className="text-slate-300 whitespace-pre-wrap">
+              <pre className="text-slate-700 whitespace-pre-wrap">
                 {runResult.evaluation?.testResults?.[0]?.actual || runResult.message || JSON.stringify(runResult, null, 2)}
               </pre>
             ) : (

@@ -26,12 +26,14 @@ export default function InteractiveWorkspaceContainer({
 }) {
   const envType = (
     question?.environmentType ||
+    question?.workspaceType ||
     environment?.environmentType ||
+    question?.domain ||
     ''
   ).toLowerCase();
 
   // 1. UI / UX Design Workspace
-  if (envType.includes('uiux') || envType.includes('design') && !envType.includes('web_design')) {
+  if (envType.includes('uiux') || envType.includes('figma') || (envType.includes('design') && !envType.includes('web_design'))) {
     return (
       <UiUxDesignWorkspace
         courseId={courseId}
@@ -56,8 +58,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 3. Cloud Topology & DevOps Workspace
-  if (envType.includes('cloud') || envType.includes('devops_docker') || envType.includes('topology')) {
+  // 3. Cloud Topology, DevOps, Networking & IoT Workspace
+  if (/cloud|aws|azure|gcp|devops|docker|kubernetes|terraform|jenkins|ci\/cd|network|ccna|ccnp|linux|windows_server|iot|robotics|edge|topology/.test(envType)) {
     return (
       <CloudArchitectureWorkspace
         courseId={courseId}
@@ -69,8 +71,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 4. QA Manual & Software Testing Workspace
-  if (envType.includes('manual_testing') || (envType.includes('software_testing') && question.questionType === 'practical')) {
+  // 4. QA, API & Performance Testing Workspace
+  if (/manual_testing|software_testing|playwright|selenium|postman|cypress|jmeter|testing/.test(envType)) {
     return (
       <ManualTestingWorkspace
         courseId={courseId}
@@ -82,8 +84,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 5. Interactive SQL & Relational DBMS Studio
-  if (envType.includes('sql') || envType.includes('dbms')) {
+  // 5. Interactive SQL, Snowflake & Relational DBMS Studio
+  if (/sql|dbms|postgres|mysql|oracle|snowflake/.test(envType)) {
     return (
       <SqlDatabaseWorkspace
         courseId={courseId}
@@ -95,8 +97,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 6. RPA Workflow Studio
-  if (envType.includes('rpa')) {
+  // 6. RPA Workflow Studio (UiPath, Power Automate, Automation Anywhere, Blue Prism)
+  if (/rpa|uipath|power_automate|automation_anywhere|blue_prism|ipa/.test(envType)) {
     return (
       <RpaWorkflowWorkspace
         courseId={courseId}
@@ -108,8 +110,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 7. Data Analytics & Business Analytics Studio
-  if (envType.includes('analytics') || envType.includes('business')) {
+  // 7. Data Analytics, BI, Data Engineering & ERP Studio
+  if (/analytics|business|power_bi|powerbi|tableau|databricks|spark|kafka|sap|salesforce|servicenow|dynamics|erp/.test(envType)) {
     return (
       <DataAnalyticsWorkspace
         courseId={courseId}
@@ -121,8 +123,8 @@ export default function InteractiveWorkspaceContainer({
     );
   }
 
-  // 8. Cybersecurity & Ethical Hacking Lab
-  if (envType.includes('cyber') || envType.includes('security') || envType.includes('ethical')) {
+  // 8. Cybersecurity, SOC & SIEM Lab
+  if (/cyber|security|ethical|soc|siem|devsecops/.test(envType)) {
     return (
       <CybersecurityLabWorkspace
         courseId={courseId}
@@ -136,7 +138,7 @@ export default function InteractiveWorkspaceContainer({
 
   // Default: Full Interactive Code Editor (Python, Java, C, C++, JavaScript, Web, etc.)
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl">
+    <div className="flex flex-col h-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm">
       <InterviewCodeEditor
         code={code}
         onChange={(val) => {

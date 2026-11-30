@@ -1898,7 +1898,8 @@ export default function AdminResourceManagement({
   const selectedItem = selectedDomainItem?.item;
   const itemType = selectedDomainItem?.type || 'course';
   const activeJob = (generationStatus?.courseId === selectedItem?._id || generationStatus?.job?.courseId === selectedItem?._id) ? generationStatus?.job : null;
-  const isJobGenerating = Boolean(activeJob?.status === 'generating' || updatingSyllabus || (generatingQuestions && generationStatus?.courseId === selectedItem?._id));
+  const isActiveJobFresh = activeJob?.status === 'generating' && (!activeJob?.updatedAt || (Date.now() - new Date(activeJob.updatedAt).getTime()) < 3 * 60 * 1000);
+  const isJobGenerating = Boolean(isActiveJobFresh || updatingSyllabus || (generatingQuestions && generationStatus?.courseId === selectedItem?._id));
 
   return (
     <div className="space-y-6 pb-24 max-w-7xl mx-auto px-2 sm:px-4">

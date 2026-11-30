@@ -90,9 +90,9 @@ export default function CybersecurityLabWorkspace({
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-2xl text-slate-100">
+    <div className="flex flex-col h-full bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-sm text-slate-900">
       {/* Header */}
-      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-950 border-b border-slate-800 text-xs">
+      <div className="flex items-center justify-between px-4 py-2.5 bg-slate-100 border-b border-slate-200 text-xs">
         <div className="flex items-center space-x-2">
           <div className="flex items-center space-x-1.5 font-bold text-rose-400">
             <Shield className="w-4 h-4" />
@@ -102,7 +102,7 @@ export default function CybersecurityLabWorkspace({
 
         {/* Right Actions */}
         <div className="flex items-center space-x-3">
-          <span className="text-[11px] text-slate-400 font-mono flex items-center space-x-1">
+          <span className="text-[11px] text-slate-600 font-mono flex items-center space-x-1">
             <span className={`w-2 h-2 rounded-full ${saveStatus === 'saving' ? 'bg-amber-400 animate-ping' : 'bg-emerald-400'}`} />
             <span>{saveStatus === 'saving' ? 'Auto-saving...' : 'Auto-saved'}</span>
           </span>
@@ -110,7 +110,7 @@ export default function CybersecurityLabWorkspace({
           <button
             onClick={handleValidateAndSubmit}
             disabled={isSubmitting}
-            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-rose-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-white rounded-xl text-xs font-bold shadow-md shadow-rose-500/20 disabled:opacity-50 transition"
+            className="flex items-center space-x-1.5 px-4 py-1.5 bg-gradient-to-r from-rose-500 to-indigo-600 hover:from-rose-600 hover:to-indigo-700 text-slate-900 rounded-xl text-xs font-bold shadow-md shadow-rose-500/20 disabled:opacity-50 transition"
           >
             <Sparkles className="w-3.5 h-3.5" />
             <span>{isSubmitting ? 'Auditing Policies...' : 'Verify Perimeter Security'}</span>
@@ -121,12 +121,12 @@ export default function CybersecurityLabWorkspace({
       {/* Main Lab View */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left: Firewall Policy Matrix */}
-        <div className="flex-1 p-4 border-r border-slate-800 overflow-y-auto space-y-3">
+        <div className="flex-1 p-4 border-r border-slate-200 overflow-y-auto space-y-3">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold text-slate-300">Active Ingress Firewall Policies</span>
+            <span className="text-xs font-bold text-slate-700">Active Ingress Firewall Policies</span>
             <button
               onClick={handleAddRule}
-              className="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-bold transition"
+              className="px-2.5 py-1 bg-slate-100 hover:bg-slate-700 text-slate-800 rounded-lg text-xs font-bold transition"
             >
               + Add Rule
             </button>
@@ -134,7 +134,7 @@ export default function CybersecurityLabWorkspace({
 
           <div className="space-y-2">
             {firewallRules.map((rule, idx) => (
-              <div key={rule.id || idx} className="bg-slate-950/80 border border-slate-800 rounded-xl p-3 flex items-center justify-between text-xs">
+              <div key={rule.id || idx} className="bg-slate-100/80 border border-slate-200 rounded-xl p-3 flex items-center justify-between text-xs">
                 <div className="flex items-center space-x-3">
                   <button
                     onClick={() => handleToggleAction(idx)}
@@ -144,12 +144,12 @@ export default function CybersecurityLabWorkspace({
                   >
                     {rule.action}
                   </button>
-                  <div className="font-mono text-white">
+                  <div className="font-mono text-slate-900">
                     <span>PORT {rule.port}</span>
                     <span className="text-slate-500 mx-1.5">/</span>
                     <span className="text-cyan-400">{rule.protocol}</span>
                   </div>
-                  <span className="text-slate-400 text-[11px] truncate">{rule.description}</span>
+                  <span className="text-slate-600 text-[11px] truncate">{rule.description}</span>
                 </div>
 
                 <button
@@ -164,17 +164,17 @@ export default function CybersecurityLabWorkspace({
         </div>
 
         {/* Right: Live Packet Log Monitor */}
-        <div className="w-80 bg-slate-950/90 p-4 flex flex-col overflow-hidden">
-          <div className="flex items-center space-x-1.5 text-slate-400 font-bold uppercase tracking-wider text-[10px] pb-2 border-b border-slate-800">
+        <div className="w-80 bg-slate-100/90 p-4 flex flex-col overflow-hidden">
+          <div className="flex items-center space-x-1.5 text-slate-600 font-bold uppercase tracking-wider text-[10px] pb-2 border-b border-slate-200">
             <Radio className="w-3.5 h-3.5 text-emerald-400 animate-pulse" />
             <span>Real-time Ingress Packet Stream</span>
           </div>
 
           <div className="flex-1 mt-3 overflow-y-auto space-y-2 font-mono text-[11px]">
             {packetLogs.map(pkt => (
-              <div key={pkt.id} className="p-2 rounded-lg bg-slate-900 border border-slate-800/80 space-y-1">
+              <div key={pkt.id} className="p-2 rounded-lg bg-white border border-slate-200 space-y-1">
                 <div className="flex justify-between items-center">
-                  <span className="text-slate-400 text-[10px]">{pkt.src}</span>
+                  <span className="text-slate-600 text-[10px]">{pkt.src}</span>
                   <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded ${pkt.status === 'ALLOWED' ? 'bg-emerald-500/20 text-emerald-300' : 'bg-rose-500/20 text-rose-300'}`}>
                     {pkt.status}
                   </span>

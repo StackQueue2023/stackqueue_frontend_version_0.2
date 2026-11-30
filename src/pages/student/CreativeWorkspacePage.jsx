@@ -121,18 +121,46 @@ export default function CreativeWorkspacePage() {
     onBack: () => navigate(-1)
   };
 
-  // Strict 3-Track Course Separation:
+  // Strict Platform-Specific Workspace Routing:
   // 1. Editing Tool course (UI/UX Design / Figma / Design Workspace) -> Keep SQDesignStudio
-  // 2. All remaining Non-Coding courses -> 4-option MCQ Workspace
   const isEditingToolCourse =
     task.executionType === 'DESIGN_WORKSPACE' ||
     task.workspaceType === 'FIGMA_DESIGN_WORKSPACE' ||
     String(task.technology || '').toUpperCase() === 'FIGMA' ||
-    /ui\s*\/?\s*ux|figma|graphic\s*design|uiux_figma/i.test(combined);
+    /ui\s*\/?\s*ux|figma|graphic\s*design|uiux_figma|design\s*system|ux\s*research|interaction\s*design|product\s*design/i.test(combined);
 
-  const studioElement = isEditingToolCourse
-    ? <SQDesignStudio {...commonProps} />
-    : <SQMcqQuizWorkspace {...commonProps} />;
+  // 2. RPA & CAD Studio (UiPath, Power Automate, Automation Anywhere, Blue Prism, IPA, CAD)
+  const isRpaOrCad =
+    /uipath|power\s*automate|automation\s*anywhere|blue\s*prism|\brpa\b|\bipa\b|intelligent\s*process|cad|catia|solidworks|autocad/i.test(combined);
+
+  // 3. Topology / Cloud / DevOps / Networking / Security / IoT Studio
+  const isTopologyOrCloud =
+    /aws|azure|gcp|google\s*cloud|cloud|docker|kubernetes|terraform|jenkins|ci\/cd|devsecops|devops|ccna|ccnp|linux|windows\s*server|network|cyber|ethical\s*hacking|soc\s*analyst|siem|\biot\b|internet\s*of\s*things|edge\s*computing|robotics|digital\s*twin|blockchain/i.test(combined);
+
+  // 4. Analytics / BI / Data Engineering / ERP / Database Studio
+  const isAnalyticsOrErp =
+    /power\s*bi|tableau|business\s*analytics|predictive\s*analytics|databricks|snowflake|spark|kafka|data\s*engineering|sap\b|salesforce|servicenow|dynamics\s*365|oracle\s*erp|postgresql|mongodb|mysql|oracle\s*database|pl\/sql|sql\s*server|excel|spreadsheet/i.test(combined);
+
+  // 5. Testing & Operations Studio (Playwright, Selenium, Postman, Cypress, JMeter, ITIL, Agile)
+  const isTestingOrOps =
+    /playwright|selenium|postman|cypress|jmeter|api\s*testing|performance\s*testing|software\s*testing|marketing|\bitil\b|agile|scrum|project\s*management|business\s*analysis|enterprise\s*architecture/i.test(combined);
+
+  let studioElement;
+  if (isEditingToolCourse) {
+    studioElement = <SQDesignStudio {...commonProps} />;
+  } else if (isRpaOrCad) {
+    studioElement = <SQRpaAndCadStudio {...commonProps} />;
+  } else if (isTopologyOrCloud) {
+    studioElement = <SQTopologyStudio {...commonProps} />;
+  } else if (isAnalyticsOrErp) {
+    studioElement = <SQAnalyticsStudio {...commonProps} />;
+  } else if (isTestingOrOps) {
+    studioElement = <SQTestAndMarketingStudio {...commonProps} />;
+  } else if (task.executionType === 'MCQ_QUIZ' || task.workspaceType === 'MCQ_QUIZ') {
+    studioElement = <SQMcqQuizWorkspace {...commonProps} />;
+  } else {
+    studioElement = <SQCreativeStudio {...commonProps} />;
+  }
 
   return (
     <Suspense fallback={<div className="fixed inset-0 bg-white flex items-center justify-center text-xs font-semibold text-[#64748B]">Loading STACK QUEUE Workspace...</div>}>
