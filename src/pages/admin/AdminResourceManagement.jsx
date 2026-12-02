@@ -1862,10 +1862,7 @@ export default function AdminResourceManagement({
     (technicalDomains || []).forEach(d => {
       if (d.name && d.name.trim()) set.add(d.name.trim());
     });
-    categories.forEach(c => {
-      if (c.domain && c.domain.trim()) set.add(c.domain.trim());
-    });
-    [...(data?.courses || []), ...(data?.internships || []), ...(data?.projects || [])].forEach(item => {
+    (data?.courses || []).forEach(item => {
       if (item.category && item.category.trim()) set.add(item.category.trim());
       if (item.domain && item.domain.trim()) set.add(item.domain.trim());
     });
@@ -1873,7 +1870,7 @@ export default function AdminResourceManagement({
       DOMAIN_CATEGORIES.forEach(d => set.add(d));
     }
     return Array.from(set).filter(Boolean).sort((a, b) => a.localeCompare(b));
-  }, [technicalDomains, categories, data]);
+  }, [technicalDomains, data]);
 
   // Filtered Course Categories
   const filteredCategories = useMemo(() => {

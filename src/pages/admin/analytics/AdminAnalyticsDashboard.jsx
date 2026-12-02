@@ -725,6 +725,8 @@ export default function AdminAnalyticsDashboard() {
                             ? { label: 'Dual Track (Both)', bg: 'bg-white text-purple-900 border-purple-200' }
                             : stu.studentType === 'COLLEGE_TRAINING'
                             ? { label: 'College Training', bg: 'bg-white text-pink-900 border-pink-200' }
+                            : stu.studentType === 'INTERNSHIP'
+                            ? { label: 'Internship Track', bg: 'bg-white text-amber-800 border-amber-200' }
                             : { label: 'LMS Institute', bg: 'bg-white text-blue-900 border-blue-200' };
 
                         return (
@@ -775,6 +777,8 @@ export default function AdminAnalyticsDashboard() {
                                   <p className="font-bold text-slate-900 truncate max-w-xs">{stu.college.name}</p>
                                   <p className="text-[10px] text-slate-500">{stu.batch ? `Batch: ${stu.batch.name}` : ''}</p>
                                 </div>
+                              ) : stu.studentType === 'INTERNSHIP' ? (
+                                <span className="text-amber-700 text-[11px] font-semibold">Internship Batch</span>
                               ) : (
                                 <span className="text-slate-400 text-[11px]">Direct LMS Admission</span>
                               )}
