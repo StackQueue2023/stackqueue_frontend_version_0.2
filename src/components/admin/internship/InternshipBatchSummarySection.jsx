@@ -300,17 +300,17 @@ export default function InternshipBatchSummarySection({
       )}
 
       {/* EXACT 7-COLUMN MAIN BATCH SUMMARY TABLE */}
-      <div className="overflow-x-auto">
+      <div className="w-full">
         <table className="w-full text-left border-collapse text-xs">
           <thead>
             <tr className="bg-slate-50 text-slate-600 border-b border-slate-200 font-bold">
-              <th className="py-3 px-4">BATCH NO</th>
-              <th className="py-3 px-4">DOMAIN</th>
-              <th className="py-3 px-4">DURATION</th>
-              <th className="py-3 px-4">FEES</th>
-              <th className="py-3 px-4">COLLEGE NAME</th>
-              <th className="py-3 px-4 text-right">STUDENTS COUNT</th>
-              <th className="py-3 px-4 text-right">TOTAL AMOUNT IN BATCH</th>
+              <th className="py-3 px-2.5 sm:px-3">BATCH NO</th>
+              <th className="py-3 px-2.5 sm:px-3">DOMAIN</th>
+              <th className="py-3 px-2.5 sm:px-3">DURATION</th>
+              <th className="py-3 px-2.5 sm:px-3">FEES</th>
+              <th className="py-3 px-2.5 sm:px-3">COLLEGE NAME</th>
+              <th className="py-3 px-2.5 sm:px-3 text-right">STUDENTS COUNT</th>
+              <th className="py-3 px-2.5 sm:px-3 text-right">TOTAL AMOUNT IN BATCH</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 text-slate-800">
@@ -335,23 +335,23 @@ export default function InternshipBatchSummarySection({
                     onClick={() => openBatchStudents(b)}
                     className="hover:bg-purple-50/40 cursor-pointer transition group"
                   >
-                    <td className="py-3 px-4 font-mono font-bold text-purple-700 whitespace-nowrap">
-                      <div className="flex items-center gap-2">
-                        <span>{b.batchName || b.batchCode}</span>
+                    <td className="py-3 px-2.5 sm:px-3 font-mono font-bold text-purple-700">
+                      <div className="flex items-start gap-1.5">
+                        <span className="break-words">{b.batchName || b.batchCode}</span>
                         <button
                           type="button"
                           onClick={(e) => openEditBatch(e, b)}
                           title="Edit Batch"
-                          className="opacity-70 group-hover:opacity-100 p-1 rounded hover:bg-purple-100 text-slate-500 hover:text-purple-700"
+                          className="opacity-70 group-hover:opacity-100 p-1 rounded hover:bg-purple-100 text-slate-500 hover:text-purple-700 shrink-0"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-bold text-slate-900">{b.internshipDomain || b.courseName || 'Not Available'}</td>
-                    <td className="py-3 px-4 text-slate-600">
+                    <td className="py-3 px-2.5 sm:px-3 font-bold text-slate-900">{b.internshipDomain || b.courseName || 'Not Available'}</td>
+                    <td className="py-3 px-2.5 sm:px-3 text-slate-600">
                       {b.duration ? (
-                        <span className="inline-flex items-center gap-1.5">
+                        <span className="inline-flex flex-wrap items-center gap-1.5">
                           <span>{b.duration}</span>
                           {!['15 Days', '1 Month'].includes(b.duration) && (
                             <span className="px-1.5 py-0.5 rounded bg-amber-50 border border-amber-200 text-amber-700 text-[10px] font-bold">
@@ -363,12 +363,12 @@ export default function InternshipBatchSummarySection({
                         'Not Available'
                       )}
                     </td>
-                    <td className="py-3 px-4 font-mono font-semibold text-slate-800">
+                    <td className="py-3 px-2.5 sm:px-3 font-mono font-semibold text-slate-800 whitespace-nowrap">
                       {feeVal !== null ? `₹${feeVal.toLocaleString('en-IN')}` : 'Not Available'}
                     </td>
-                    <td className="py-3 px-4 text-slate-700">{b.collegeName || 'Not Available'}</td>
-                    <td className="py-3 px-4 text-right font-mono font-black text-emerald-700">{count}</td>
-                    <td className="py-3 px-4 text-right font-mono font-black text-slate-900">
+                    <td className="py-3 px-2.5 sm:px-3 text-slate-700">{b.collegeName || 'Not Available'}</td>
+                    <td className="py-3 px-2.5 sm:px-3 text-right font-mono font-black text-emerald-700">{count}</td>
+                    <td className="py-3 px-2.5 sm:px-3 text-right font-mono font-black text-slate-900 whitespace-nowrap">
                       {totalAmount !== null ? `₹${totalAmount.toLocaleString('en-IN')}` : 'Not Available'}
                     </td>
                   </tr>
@@ -379,13 +379,13 @@ export default function InternshipBatchSummarySection({
           {batches.length > 0 && (
             <tfoot>
               <tr className="bg-purple-50/70 border-t-2 border-purple-200 font-black text-purple-900">
-                <td colSpan={5} className="py-3 px-4 text-right uppercase tracking-wider">
+                <td colSpan={5} className="py-3 px-2.5 sm:px-3 text-right uppercase tracking-wider">
                   Overall Total ({batches.length} Batches)
                 </td>
-                <td className="py-3 px-4 text-right font-mono">
+                <td className="py-3 px-2.5 sm:px-3 text-right font-mono">
                   {batches.reduce((s, b) => s + Number(b.totalStudents || 0), 0)}
                 </td>
-                <td className="py-3 px-4 text-right font-mono">
+                <td className="py-3 px-2.5 sm:px-3 text-right font-mono whitespace-nowrap">
                   ₹{batches.reduce((s, b) => {
                     const c = Number(b.totalStudents || 0);
                     const f = b.feePerStudent !== null && b.feePerStudent !== undefined && !Number.isNaN(Number(b.feePerStudent)) ? Number(b.feePerStudent) : 0;

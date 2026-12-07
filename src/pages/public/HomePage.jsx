@@ -18,7 +18,9 @@ import {
   ChevronRight,
   PlayCircle,
   Package,
-  Github
+  Github,
+  Mail,
+  Send
 } from 'lucide-react';
 
 import OffersCarousel from '../../components/common/OffersCarousel';
@@ -28,6 +30,36 @@ export default function HomePage() {
   const [data, setData] = useState(null);
   const [selectedProject, setSelectedProject] = useState(null);
   const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [enquiryForm, setEnquiryForm] = useState({
+    name: '',
+    email: '',
+    phone: '',
+    subject: 'Course & Career Counselling',
+    message: ''
+  });
+  const [submittingEnquiry, setSubmittingEnquiry] = useState(false);
+  const [enquiryStatus, setEnquiryStatus] = useState({ type: '', text: '' });
+
+  const handleEnquirySubmit = async (e) => {
+    e.preventDefault();
+    if (!enquiryForm.name.trim() || !enquiryForm.email.trim() || !enquiryForm.message.trim()) {
+      setEnquiryStatus({ type: 'error', text: 'Please fill in your name, email, and message.' });
+      return;
+    }
+    setSubmittingEnquiry(true);
+    setEnquiryStatus({ type: '', text: '' });
+    try {
+      const res = await api.post('/contact', { ...enquiryForm, sourcePage: 'Home Page' });
+      if (res.data?.success) {
+        setEnquiryStatus({ type: 'success', text: res.data.message || 'Enquiry submitted! Our team will reach out shortly.' });
+        setEnquiryForm({ name: '', email: '', phone: '', subject: 'Course & Career Counselling', message: '' });
+      }
+    } catch (err) {
+      setEnquiryStatus({ type: 'error', text: err.response?.data?.message || 'Unable to submit enquiry. Please try again.' });
+    } finally {
+      setSubmittingEnquiry(false);
+    }
+  };
 
   useEffect(() => {
     async function fetchHomepageData() {
@@ -418,7 +450,7 @@ export default function HomePage() {
                     <ChevronRight className="w-3.5 h-3.5" />
                   </Link>
                   <Link
-                    to="/contact"
+                    to={`/contact?type=${encodeURIComponent('Course Enrollment')}&item=${encodeURIComponent(c.title || '')}&domain=${encodeURIComponent(c.domain || '')}`}
                     className="bg-blue-600 hover:bg-blue-700 px-4 py-1.5 text-white font-bold text-xs rounded-full shadow-sm transition"
                   >
                     Enroll
@@ -490,7 +522,7 @@ export default function HomePage() {
                       View Details
                     </Link>
                     <Link
-                      to="/contact"
+                      to={`/contact?type=${encodeURIComponent('Internship Application')}&item=${encodeURIComponent(intern.title || '')}&domain=${encodeURIComponent(intern.category || intern.technology || '')}`}
                       className="bg-emerald-600 hover:bg-emerald-700 px-3.5 py-1.5 text-white font-bold text-xs rounded-full shadow-sm transition"
                     >
                       Apply
@@ -740,6 +772,91 @@ export default function HomePage() {
               </div>
             </div>
           ))}
+        </div>
+      </section>
+
+      {/* ═══════════════════════════════════════════════════════════
+          12. STUDENT QUICK ENQUIRY — Instant Admin Email & CRM
+         ═══════════════════════════════════════════════════════════ */}
+      <section id="student-enquiry" className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 pb-8">
+        <div className="bg-white rounded-3xl border border-purple-200/80 shadow-sm p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-5 gap-8 items-center">
+          <div className="lg:col-span-2 space-y-3">
+            <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-3 py-1 rounded-full border border-purple-200">
+              <Mail className="w-3.5 h-3.5" />
+              <span>Admissions &amp; Career Desk</span>
+            </span>
+            <h2 className="text-2xl sm:text-3xl font-black text-[#111827] leading-tight">
+              Have a Question? Enquire Now
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
+              Ask about our courses, internships, fee plans, or placement tracks. Your enquiry reaches our academic admin team immediately.
+            </p>
+          </div>
+
+          <form onSubmit={handleEnquirySubmit} className="lg:col-span-3 space-y-3.5">
+            {enquiryStatus.text && (
+              <div className={`p-3 rounded-xl text-xs font-semibold border ${
+                enquiryStatus.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
+                  : 'bg-rose-50 border-rose-200 text-rose-700'
+              }`}>
+                {enquiryStatus.text}
+              </div>
+            )}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="text"
+                required
+                placeholder="Your Full Name *"
+                value={enquiryForm.name}
+                onChange={(e) => setEnquiryForm({ ...enquiryForm, name: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+              <input
+                type="email"
+                required
+                placeholder="Email Address *"
+                value={enquiryForm.email}
+                onChange={(e) => setEnquiryForm({ ...enquiryForm, email: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <input
+                type="tel"
+                placeholder="Phone / WhatsApp Number"
+                value={enquiryForm.phone}
+                onChange={(e) => setEnquiryForm({ ...enquiryForm, phone: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+              />
+              <select
+                value={enquiryForm.subject}
+                onChange={(e) => setEnquiryForm({ ...enquiryForm, subject: e.target.value })}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400"
+              >
+                <option value="Course & Career Counselling">Course &amp; Career Counselling</option>
+                <option value="Internship Program Enquiry">Internship Program Enquiry</option>
+                <option value="College Training & Placement">College Training &amp; Placement</option>
+                <option value="Fee & Installment Details">Fee &amp; Installment Details</option>
+              </select>
+            </div>
+            <textarea
+              rows={3}
+              required
+              placeholder="Which course or internship are you interested in? *"
+              value={enquiryForm.message}
+              onChange={(e) => setEnquiryForm({ ...enquiryForm, message: e.target.value })}
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs font-semibold text-slate-900 focus:bg-white focus:outline-none focus:ring-2 focus:ring-purple-400 resize-none"
+            />
+            <button
+              type="submit"
+              disabled={submittingEnquiry}
+              className="bg-sq-gradient hover:opacity-95 px-6 py-2.5 text-white font-bold text-xs rounded-xl shadow-sm transition inline-flex items-center gap-2 disabled:opacity-60 cursor-pointer"
+            >
+              <Send className="w-3.5 h-3.5" />
+              <span>{submittingEnquiry ? 'Sending Enquiry...' : 'Submit Enquiry'}</span>
+            </button>
+          </form>
         </div>
       </section>
 

@@ -2,8 +2,8 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowLeft, FileSpreadsheet, CheckCircle2, X } from 'lucide-react';
 import InternshipBatchSummarySection from '../../components/admin/internship/InternshipBatchSummarySection';
-import TrackingAnalyticsAndHistory from '../../components/admin/internship/TrackingAnalyticsAndHistory';
 import InternshipStudentsAddModal from '../../components/admin/internship/InternshipStudentsAddModal';
+import TrackingAnalyticsAndHistory from '../../components/admin/internship/TrackingAnalyticsAndHistory';
 
 export default function AdminInternshipRecordsPage() {
   const [refreshTrigger, setRefreshTrigger] = useState(0);
@@ -86,11 +86,13 @@ export default function AdminInternshipRecordsPage() {
         onRequestPreviewPdf={(sid) => setPreviewPdfSessionId(sid)}
       />
 
-      {/* Interactive Data Analytics & Tracking History */}
+      {/* Tracking History Section */}
       <TrackingAnalyticsAndHistory
         refreshTrigger={refreshTrigger}
         externalPreviewSessionId={previewPdfSessionId}
         onClearExternalPreview={() => setPreviewPdfSessionId(null)}
+        showAnalytics={false}
+        showHistory={true}
       />
 
       {/* Internship Students Add Modal */}

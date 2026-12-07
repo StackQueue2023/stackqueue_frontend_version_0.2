@@ -146,7 +146,7 @@ export default function ProductsPage() {
 
               <div className="pt-4 border-t border-amber-100 flex items-center justify-between">
                 <Link
-                  to={prod.demoUrl && prod.demoUrl.startsWith('/') ? prod.demoUrl : '/contact'}
+                  to={prod.demoUrl && prod.demoUrl.startsWith('/') ? prod.demoUrl : `/contact?type=${encodeURIComponent('Project Purchase')}&item=${encodeURIComponent(prod.title || prod.name || '')}&domain=${encodeURIComponent(prod.category || 'Project')}`}
                   className="bg-[#D97706] hover:bg-[#B45309] px-4 py-2 text-white font-bold text-xs rounded-full shadow-xs transition flex items-center space-x-1.5"
                 >
                   <span>View Product</span>
@@ -154,7 +154,7 @@ export default function ProductsPage() {
                 </Link>
 
                 <Link
-                  to="/contact"
+                  to={`/contact?type=${encodeURIComponent('Project Purchase')}&item=${encodeURIComponent(prod.title || prod.name || '')}&domain=${encodeURIComponent(prod.category || 'Project')}`}
                   className="text-xs font-semibold text-[#D97706] hover:text-[#B45309]"
                 >
                   Request Demo

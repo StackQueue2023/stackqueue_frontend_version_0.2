@@ -4,6 +4,7 @@ import { Trophy, Medal } from 'lucide-react';
 
 export default function LeaderboardPage() {
   const [leaderboard, setLeaderboard] = useState([]);
+  const [trackLabel, setTrackLabel] = useState('Course Students');
   const [loading, setLoading] = useState(true);
   const [timeFilter, setTimeFilter] = useState('all-time');
   const [scopeFilter, setScopeFilter] = useState('global');
@@ -16,7 +17,8 @@ export default function LeaderboardPage() {
           params: { type: scopeFilter, time: timeFilter }
         });
         if (res.data.success) {
-          setLeaderboard(res.data.data);
+          setLeaderboard(res.data.data || []);
+          if (res.data.trackLabel) setTrackLabel(res.data.trackLabel);
         }
       } catch (err) {
         console.error('Failed to load leaderboard:', err);
@@ -36,7 +38,7 @@ export default function LeaderboardPage() {
         <div className="space-y-1">
           <div className="flex items-center space-x-2 text-amber-600 font-bold text-xs uppercase tracking-wider font-mono">
             <Trophy className="w-4 h-4 text-amber-600" />
-            <span>Institute Champions Arena</span>
+            <span>Institute Champions Arena · {trackLabel}</span>
           </div>
           <h1 className="text-2xl font-black text-slate-900">STACK QUEUE Leaderboard</h1>
           <p className="text-xs text-slate-600">

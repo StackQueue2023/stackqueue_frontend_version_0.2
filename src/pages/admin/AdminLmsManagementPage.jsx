@@ -82,7 +82,10 @@ export default function AdminLmsManagementPage() {
     password: '',
     courseId: '',
     tutorId: '',
-    learningMode: 'ONLINE'
+    learningMode: 'ONLINE',
+    feePaymentStatus: 'Pending',
+    courseStatus: 'Active',
+    feePlanId: ''
   });
 
   // Student Creation Form State
@@ -950,7 +953,10 @@ export default function AdminLmsManagementPage() {
       password: '',
       courseId: st.enrolledCourseId?._id || st.enrolledCourseId || '',
       tutorId: st.assignedTutorId?._id || st.assignedTutorId || '',
-      learningMode: st.learningMode || 'ONLINE'
+      learningMode: st.learningMode || 'ONLINE',
+      feePaymentStatus: st.feePaymentStatus || 'Pending',
+      courseStatus: st.courseStatus || 'Active',
+      feePlanId: st.feePlanId || ''
     });
     setShowEditPassword(false);
   };
@@ -1990,7 +1996,10 @@ export default function AdminLmsManagementPage() {
                 <tbody className="divide-y divide-purple-50">
                   {students.map((st) => {
                     const u = st.userId || {};
-                    const attRate = st.attendancePercentage ?? 100;
+                    const attRate = st.attendancePercentage ?? 0;
+                    const isPaidFull = st.feePaymentStatus === 'Paid';
+                    const isPartialPay = st.feePaymentStatus === 'Partially Paid';
+                    const isStoppedEnrollment = st.courseStatus === 'Course Completed' || st.courseStatus === 'Course Discontinued';
 
                     return (
                       <tr key={st._id} className="hover:bg-white transition">
@@ -2016,18 +2025,56 @@ export default function AdminLmsManagementPage() {
                           <span className="font-semibold text-slate-800 block">
                             {st.enrolledCourseId?.title || 'Not Assigned'}
                           </span>
-                          <span className="text-[10px] text-slate-500">
+                          <span className="text-[10px] text-slate-500 block">
                             Tutor: {st.assignedTutorId?.name || 'Unassigned'}
                           </span>
+                          {st.courseStatus && st.courseStatus !== 'Active' && (
+                            <span className={`inline-block px-2 py-0.5 mt-0.5 rounded-full text-[9px] font-bold border ${
+                              st.courseStatus === 'Course Completed'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : 'bg-rose-50 text-rose-700 border-rose-200'
+                            }`}>
+                              {st.courseStatus}
+                            </span>
+                          )}
                         </td>
 
                         <td className="py-2.5 px-3">
-                          <span className="font-mono font-black text-slate-900 block text-xs">
-                            ₹{(st.monthlyFee || 2000).toLocaleString('en-IN')}/mo
-                          </span>
-                          <span className={`inline-block px-2 py-0.5 mt-0.5 rounded-full text-[10px] font-bold border ${ st.feePaymentStatus === 'Paid' ? 'bg-white text-emerald-700 border-emerald-200' : 'bg-white text-amber-700 border-amber-200' }`}>
-                            {st.feePaymentStatus || 'Pending'}
-                          </span>
+                          {isPaidFull ? (
+                            <>
+                              <span className="font-mono font-black text-emerald-700 block text-xs">
+                                ₹{(st.totalCourseFee || st.downPaymentCollected || 0).toLocaleString('en-IN')} Paid
+                              </span>
+                              <span className="inline-block px-2 py-0.5 mt-0.5 rounded-full text-[10px] font-bold border bg-emerald-50 text-emerald-700 border-emerald-200">
+                                Paid
+                              </span>
+                              <span className="block text-[10px] text-slate-400 mt-0.5">Balance: ₹0</span>
+                            </>
+                          ) : isPartialPay ? (
+                            <>
+                              <span className="font-mono font-black text-slate-900 block text-xs">
+                                ₹{(st.monthlyFee || 2000).toLocaleString('en-IN')}/mo
+                              </span>
+                              <span className="inline-block px-2 py-0.5 mt-0.5 rounded-full text-[10px] font-bold border bg-white text-amber-700 border-amber-200">
+                                Partially Paid
+                              </span>
+                              <span className="block text-[10px] text-slate-500 mt-0.5">
+                                Paid: ₹{(st.downPaymentCollected || 0).toLocaleString('en-IN')} • Due: ₹{(st.remainingPrincipal || 0).toLocaleString('en-IN')}
+                              </span>
+                            </>
+                          ) : (
+                            <>
+                              <span className="font-mono font-black text-slate-900 block text-xs">
+                                ₹{(st.totalCourseFee || st.monthlyFee || 2000).toLocaleString('en-IN')} Fee
+                              </span>
+                              <span className="inline-block px-2 py-0.5 mt-0.5 rounded-full text-[10px] font-bold border bg-white text-amber-700 border-amber-200">
+                                Pending
+                              </span>
+                              <span className="block text-[10px] text-slate-500 mt-0.5">
+                                Due: ₹{(st.remainingPrincipal ?? st.totalCourseFee ?? 0).toLocaleString('en-IN')}
+                              </span>
+                            </>
+                          )}
                         </td>
 
                         <td className="py-2.5 px-3">
@@ -2048,6 +2095,7 @@ export default function AdminLmsManagementPage() {
                         <td className="py-2.5 px-3 text-right">
                           <div className="flex items-center justify-end space-x-1.5">
                             <button
+                              disabled={isStoppedEnrollment}
                               onClick={() => {
                                 setSelectedStudentForFee({
                                   ...st,
@@ -2059,8 +2107,8 @@ export default function AdminLmsManagementPage() {
                                 });
                                 setRecordFeeModalOpen(true);
                               }}
-                              className="bg-white px-2 py-1 text-[11px] font-bold text-blue-700 hover:opacity-90 rounded-lg shadow-2xs transition flex items-center space-x-1 cursor-pointer border border-blue-600"
-                              title="Collect & Record Student Fee"
+                              className="bg-white px-2 py-1 text-[11px] font-bold text-blue-700 hover:opacity-90 rounded-lg shadow-2xs transition flex items-center space-x-1 cursor-pointer border border-blue-600 disabled:opacity-40 disabled:cursor-not-allowed"
+                              title={isStoppedEnrollment ? `Installment collection stopped (${st.courseStatus})` : 'Collect & Record Student Fee'}
                             >
                               <CreditCard className="w-3 h-3" />
                               <span>Fee</span>
@@ -3377,6 +3425,34 @@ export default function AdminLmsManagementPage() {
                     {tutors.map((t) => (
                       <option key={t._id} value={t._id}>{t.name}</option>
                     ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-800">Payment Status (This Course)</label>
+                  <select
+                    value={editStudentForm.feePaymentStatus}
+                    onChange={(e) => setEditStudentForm({ ...editStudentForm, feePaymentStatus: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="Paid">Fully Paid</option>
+                    <option value="Partially Paid">Partially Paid</option>
+                    <option value="Pending">Pending</option>
+                  </select>
+                </div>
+
+                <div className="space-y-1">
+                  <label className="font-bold text-slate-800">Course Status (Independent)</label>
+                  <select
+                    value={editStudentForm.courseStatus}
+                    onChange={(e) => setEditStudentForm({ ...editStudentForm, courseStatus: e.target.value })}
+                    className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="Course Completed">Course Completed</option>
+                    <option value="Course Discontinued">Course Discontinued</option>
                   </select>
                 </div>
               </div>

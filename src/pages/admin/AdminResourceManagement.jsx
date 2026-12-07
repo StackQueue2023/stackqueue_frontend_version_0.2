@@ -10,6 +10,7 @@ import {
   FileSpreadsheet, Server, Cpu, Activity, Save, BarChart3
 } from 'lucide-react';
 import InternshipStudentsAddModal from '../../components/admin/internship/InternshipStudentsAddModal';
+import TrackingAnalyticsAndHistory from '../../components/admin/internship/TrackingAnalyticsAndHistory';
 import {
   DOMAIN_CATEGORIES,
   DOMAIN_FILTER_OPTIONS,
@@ -3941,7 +3942,7 @@ export default function AdminResourceManagement({
                       </Link>
                       <button
                         onClick={() => setInternshipStudentModalOpen(true)}
-                        className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-lg shadow-emerald-600/20 hover:shadow-xl transition flex items-center gap-2 cursor-pointer border border-emerald-500"
+                        className="bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-sm hover:shadow-md transition flex items-center gap-2 cursor-pointer border border-emerald-500"
                       >
                         <FileSpreadsheet className="w-4 h-4 stroke-[2.5]" />
                         <span>Internship Students Add</span>
@@ -3949,19 +3950,21 @@ export default function AdminResourceManagement({
                     </>
                   )}
 
+                  {effectiveFixedType !== 'internship' && (
                   <button
-                    onClick={() => handleOpenAddModal(effectiveFixedType === 'course' ? 'Course' : effectiveFixedType === 'internship' ? 'Internship' : effectiveFixedType === 'project' ? 'Project' : undefined)}
+                    onClick={() => handleOpenAddModal(effectiveFixedType === 'course' ? 'Course' : effectiveFixedType === 'project' ? 'Project' : undefined)}
                     className="bg-white relative z-10 px-6 py-3 text-sq-gradient font-bold text-xs sm:text-sm rounded-2xl shadow-lg shadow-purple-500/25 hover:shadow-xl transition flex items-center gap-2 cursor-pointer border border-[#9333EA]"
                   >
                     <Plus className="w-4 h-4 stroke-[3]" />
-                    <span>Add {effectiveFixedType === 'course' ? 'Course' : effectiveFixedType === 'internship' ? 'Internship' : effectiveFixedType === 'project' ? 'Project' : 'Record'}</span>
+                    <span>Add {effectiveFixedType === 'course' ? 'Course' : effectiveFixedType === 'project' ? 'Project' : 'Record'}</span>
                   </button>
+                  )}
                 </div>
               </div>
               )}
 
-          {/* Focused summary metrics for single-page mode */}
-          {!embedded && (
+          {/* Focused summary metrics for single-page mode (hidden on Internship Management page, preserved in Domain Management) */}
+          {!embedded && effectiveFixedType !== 'internship' && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div className="bg-white rounded-2xl p-4 border border-purple-100 shadow-2xs space-y-1">
                 <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider font-mono">
@@ -4090,7 +4093,13 @@ export default function AdminResourceManagement({
             </div>
           )}
 
-          {/* Search & Toolbar */}
+          {/* Shifted Google Sheet Tracking Data Analytics for Internship Management Page ONLY */}
+          {effectiveFixedType === 'internship' && (
+            <TrackingAnalyticsAndHistory showAnalytics={true} showHistory={false} />
+          )}
+
+          {/* Search & Toolbar (Hidden on Internship Management page; preserved in Domain Management) */}
+          {effectiveFixedType !== 'internship' && (
           <div className="bg-white border border-slate-200 rounded-2xl p-4 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-3">
             <div className="flex items-center gap-2">
               <span className="text-xs font-black uppercase tracking-wider text-slate-400">
@@ -4135,9 +4144,10 @@ export default function AdminResourceManagement({
               </button>
             </div>
           </div>
+          )}
 
           {/* DATA SECTION */}
-          {loading && !((data?.courses?.length || 0) + (data?.internships?.length || 0) + (data?.projects?.length || 0) + (categories?.length || 0)) ? (
+          {effectiveFixedType !== 'internship' && (loading && !((data?.courses?.length || 0) + (data?.internships?.length || 0) + (data?.projects?.length || 0) + (categories?.length || 0)) ? (
             <div className="flex items-center justify-center min-h-[300px] bg-white rounded-3xl border border-slate-200">
               <div className="text-center space-y-3">
                 <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin mx-auto" />
@@ -4408,7 +4418,7 @@ export default function AdminResourceManagement({
                 </div>
               )}
             </div>
-          )}
+          ))}
 
         </div>
       )}

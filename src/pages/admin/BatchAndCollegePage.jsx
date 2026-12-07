@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import api from '../../api/client';
 import EmploymentBadge from '../../components/common/EmploymentBadge';
 import CollegeTrainingSyllabusManager from '../../components/syllabus/CollegeTrainingSyllabusManager';
+import CollegeBatchAnalytics from '../../components/admin/college/CollegeBatchAnalytics';
 import {
   GraduationCap, Building2, Users, BookOpen, Calendar, Clock, Plus,
   Search, FileText, CheckCircle2, XCircle, Download, Send, UserCheck,
@@ -1516,6 +1517,11 @@ export default function BatchAndCollegePage() {
           </div>
         </div>
       </div>
+
+      {/* College Batch Data Analytics (matching Internship Management Analytics layout) */}
+      {!selectedCollegeId && (
+        <CollegeBatchAnalytics batches={batches} colleges={colleges} onRefresh={fetchAll} />
+      )}
 
       {/* VIEW LEVEL 1: ALL PARTNER COLLEGES */}
           {!selectedCollegeId ? (

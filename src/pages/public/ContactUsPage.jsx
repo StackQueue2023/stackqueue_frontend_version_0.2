@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import {
   Mail,
@@ -12,13 +13,28 @@ import {
 } from 'lucide-react';
 
 export default function ContactUsPage() {
+  const [searchParams] = useSearchParams();
+  const paramType = searchParams.get('type') || '';
+  const paramItem = searchParams.get('item') || '';
+  const paramDomain = searchParams.get('domain') || '';
+
   const [formData, setFormData] = useState({
     name: '',
     email: '',
     phone: '',
-    subject: '',
-    message: ''
+    subject: paramItem ? `${paramType || 'Enquiry'}: ${paramItem}${paramDomain ? ` (${paramDomain})` : ''}` : '',
+    message: paramItem ? `I would like to enquire about ${paramItem}${paramDomain ? ` in ${paramDomain}` : ''}.` : ''
   });
+
+  useEffect(() => {
+    if (paramItem || paramType) {
+      setFormData((prev) => ({
+        ...prev,
+        subject: `${paramType || 'Enquiry'}: ${paramItem}${paramDomain ? ` (${paramDomain})` : ''}`,
+        message: prev.message || `I would like to enquire about ${paramItem}${paramDomain ? ` in ${paramDomain}` : ''}.`
+      }));
+    }
+  }, [paramType, paramItem, paramDomain]);
   const [submitting, setSubmitting] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
@@ -30,7 +46,13 @@ export default function ContactUsPage() {
     setSuccessMsg('');
 
     try {
-      const res = await api.post('/contact', formData);
+      const res = await api.post('/contact', {
+        ...formData,
+        enquiryType: paramType || 'General Enquiry',
+        itemTitle: paramItem,
+        domainName: paramDomain,
+        sourcePage: paramType || 'Contact Page'
+      });
       if (res.data.success) {
         setSuccessMsg(res.data.message || 'Inquiry submitted successfully!');
         setFormData({ name: '', email: '', phone: '', subject: '', message: '' });

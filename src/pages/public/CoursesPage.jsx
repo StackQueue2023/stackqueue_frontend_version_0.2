@@ -202,7 +202,7 @@ export default function CoursesPage() {
                 </button>
 
                 <Link
-                  to="/contact"
+                  to={`/contact?type=${encodeURIComponent('Course Enrollment')}&item=${encodeURIComponent(course.title || '')}&domain=${encodeURIComponent(course.domain || '')}`}
                   className="bg-blue-50 px-3.5 py-1.5 text-blue-700 font-bold text-xs rounded-xl shadow-xs transition border border-blue-600 hover:border-blue-700"
                 >
                   Enroll Now
@@ -276,7 +276,7 @@ export default function CoursesPage() {
                 Close
               </button>
               <Link
-                to="/contact"
+                to={`/contact?type=${encodeURIComponent('Course Enrollment')}&item=${encodeURIComponent(selectedCourseModal.title || '')}&domain=${encodeURIComponent(selectedCourseModal.domain || '')}`}
                 className="bg-blue-50 px-5 py-2 text-blue-700 text-xs font-bold rounded-xl shadow-xs transition border border-blue-600 hover:border-blue-700"
               >
                 Request Syllabus & Enroll

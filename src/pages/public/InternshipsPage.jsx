@@ -212,7 +212,7 @@ export default function InternshipsPage() {
                 </button>
 
                 <Link
-                  to="/contact"
+                  to={`/contact?type=${encodeURIComponent('Internship Application')}&item=${encodeURIComponent(dom.title || '')}&domain=${encodeURIComponent(dom.category || dom.technology || '')}`}
                   className="bg-emerald-50 px-4 py-2 text-emerald-700 font-bold text-xs rounded-xl shadow-sm transition border border-emerald-600"
                 >
                   Apply Now
@@ -287,7 +287,7 @@ export default function InternshipsPage() {
                 Close
               </button>
               <Link
-                to="/contact"
+                to={`/contact?type=${encodeURIComponent('Internship Application')}&item=${encodeURIComponent(selectedDomainModal.title || '')}&domain=${encodeURIComponent(selectedDomainModal.category || selectedDomainModal.technology || '')}`}
                 className="bg-emerald-50 px-5 py-2 text-emerald-700 text-xs font-bold rounded-xl shadow-sm transition border border-emerald-600"
               >
                 Submit Internship Application

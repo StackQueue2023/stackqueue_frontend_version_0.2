@@ -33,6 +33,7 @@ export default function CourseAnalyticsPage() {
   const [selectedCourseFilter, setSelectedCourseFilter] = useState('All');
   const [selectedDomainFilter, setSelectedDomainFilter] = useState('All');
   const [selectedPaymentStatus, setSelectedPaymentStatus] = useState('All');
+  const [selectedEnrollmentStatus, setSelectedEnrollmentStatus] = useState('All');
   const [searchQuery, setSearchQuery] = useState('');
 
   const fetchAnalytics = async () => {
@@ -67,6 +68,7 @@ export default function CourseAnalyticsPage() {
     setSelectedCourseFilter('All');
     setSelectedDomainFilter('All');
     setSelectedPaymentStatus('All');
+    setSelectedEnrollmentStatus('All');
     setSearchQuery('');
   };
 
@@ -104,7 +106,7 @@ export default function CourseAnalyticsPage() {
   const totalAgreedFee = financials.totalFees ?? financials.totalAgreed ?? 0;
   const totalCollectedFee = financials.collectedAmount ?? financials.totalCollected ?? financials.totalPaid ?? 0;
   const totalPendingFee = financials.pendingAmount ?? financials.totalPending ?? 0;
-  const learnersCount = activeLearners || totalStudents || totalEnrolled || studentRows.length;
+  const learnersCount = totalStudents || totalEnrolled || studentRows.length || activeLearners;
   const catalogCoursesCount = totalCatalogCourses || totalCourses || courseDistribution.length;
 
   const effectiveStatusDist = enrollmentStatusDistribution.length > 0
@@ -122,13 +124,16 @@ export default function CourseAnalyticsPage() {
         { name: 'Payment Pending', count: studentRows.filter(s => s.paymentStatus === 'Pending' || s.paymentStatus === 'Unpaid' || s.collectedFee === 0).length, color: '#F59E0B' }
       ];
 
-  // Donut chart formatted segments for Course Distribution
-  const courseDonutData = courseDistribution.slice(0, 8).map((c, i) => ({
-    id: c.title || c.courseId,
-    name: c.title,
-    count: c.enrolledCount ?? c.count ?? 0,
-    color: ['#8B2BE2', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#6366F1', '#14B8A6'][i % 8]
-  }));
+  // Donut chart formatted segments for Course Distribution (only courses with enrolled students)
+  const courseDonutData = courseDistribution
+    .filter((c) => (c.enrolledCount ?? c.count ?? 0) > 0)
+    .slice(0, 8)
+    .map((c, i) => ({
+      id: c.title || c.courseId,
+      name: c.title,
+      count: c.enrolledCount ?? c.count ?? 0,
+      color: ['#8B2BE2', '#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#06B6D4', '#6366F1', '#14B8A6'][i % 8]
+    }));
 
   // Filter student rows by search query & slicers
   const filteredStudents = studentRows.filter(s => {
@@ -142,6 +147,9 @@ export default function CourseAnalyticsPage() {
     }
     if (selectedPaymentStatus !== 'All') {
       if ((s.paymentStatus || '').toLowerCase() !== selectedPaymentStatus.toLowerCase()) return false;
+    }
+    if (selectedEnrollmentStatus !== 'All') {
+      if ((s.status || 'Active').toLowerCase() !== selectedEnrollmentStatus.toLowerCase()) return false;
     }
     if (!searchQuery) return true;
     const q = searchQuery.toLowerCase();
@@ -158,6 +166,7 @@ export default function CourseAnalyticsPage() {
     selectedCourseFilter !== 'All' ||
     selectedDomainFilter !== 'All' ||
     selectedPaymentStatus !== 'All' ||
+    selectedEnrollmentStatus !== 'All' ||
     searchQuery.trim() !== '';
 
   const completedCount = studentRows.filter(s => s.status === 'Completed').length;
@@ -325,7 +334,7 @@ export default function CourseAnalyticsPage() {
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800">
-              {effectiveDomainStats.map((item, idx) => {
+              {effectiveDomainStats.filter((item) => (item.enrolled || 0) > 0).map((item, idx) => {
                 const isSelected = selectedDomainFilter === item.domain || selectedDomainFilter === item.courseTitle;
                 const hasStudents = item.enrolled > 0;
                 return (
@@ -483,9 +492,9 @@ export default function CourseAnalyticsPage() {
           </div>
         </div>
 
-        {/* Course Cards Grid */}
+        {/* Course Cards Grid (only domains/courses with enrolled students) */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-          {courseDistribution.map((course) => {
+          {courseDistribution.filter((course) => (course.totalStudents || 0) > 0).map((course) => {
             const isSelected = selectedCourseFilter === course.title;
             return (
               <div
@@ -564,16 +573,6 @@ export default function CourseAnalyticsPage() {
           onSearchChange={setSearchQuery}
           filters={[
             {
-              key: 'course',
-              label: 'Course',
-              value: selectedCourseFilter,
-              onChange: setSelectedCourseFilter,
-              options: [
-                { label: 'All Courses', value: 'All' },
-                ...courseDistribution.map(c => ({ label: c.title, value: c.title }))
-              ]
-            },
-            {
               key: 'domain',
               label: 'Domain',
               value: selectedDomainFilter,
@@ -594,6 +593,18 @@ export default function CourseAnalyticsPage() {
                 { label: 'Partial', value: 'Partial' },
                 { label: 'Pending', value: 'Pending' }
               ]
+            },
+            {
+              key: 'enrollmentStatus',
+              label: 'Status',
+              value: selectedEnrollmentStatus,
+              onChange: setSelectedEnrollmentStatus,
+              options: [
+                { label: 'All', value: 'All' },
+                { label: 'Active', value: 'Active' },
+                { label: 'Discontinued', value: 'Discontinued' },
+                { label: 'Completed', value: 'Completed' }
+              ]
             }
           ]}
           onClearFilters={handleClearFilters}
@@ -611,7 +622,6 @@ export default function CourseAnalyticsPage() {
                   <th className="py-3 px-4 font-bold">Student ID</th>
                   <th className="py-3 px-4 font-bold">Student Name</th>
                   <th className="py-3 px-4 font-bold">Enrolled Course</th>
-                  <th className="py-3 px-4 font-bold">Domain</th>
                   <th className="py-3 px-4 font-bold">Batch / Assignment Source</th>
                   <th className="py-3 px-4 font-bold">Progress</th>
                   <th className="py-3 px-4 font-bold text-right">Total Fee</th>
@@ -623,7 +633,7 @@ export default function CourseAnalyticsPage() {
               <tbody className="divide-y divide-slate-100">
                 {filteredStudents.length === 0 ? (
                   <tr>
-                    <td colSpan={10} className="py-12 text-center text-slate-400 font-medium">
+                    <td colSpan={9} className="py-12 text-center text-slate-400 font-medium">
                       No student records match the active drill-down filter.
                     </td>
                   </tr>
@@ -639,11 +649,6 @@ export default function CourseAnalyticsPage() {
                       </td>
                       <td className="py-3 px-4 font-semibold text-blue-800">
                         {st.courseTitle || st.programName}
-                      </td>
-                      <td className="py-3 px-4">
-                        <span className="px-2 py-0.5 rounded-full text-[10px] font-mono font-bold bg-white text-slate-700 border border-blue-200">
-                          {st.domain}
-                        </span>
                       </td>
                       <td className="py-3 px-4 text-slate-600 font-medium max-w-[200px]">
                         <div className="font-semibold text-slate-800 truncate" title={st.batchName || 'Individual Assignment'}>
@@ -678,8 +683,14 @@ export default function CourseAnalyticsPage() {
                         ₹{(st.pendingFee ?? st.pendingAmount ?? 0).toLocaleString()}
                       </td>
                       <td className="py-3 px-4 text-center">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border uppercase ${ st.status === 'Completed' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-blue-50 text-blue-700 border-blue-200' }`}>
-                          {st.status === 'Completed' ? 'COMPLETED' : 'ACTIVE'}
+                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-mono font-bold border uppercase ${
+                          st.status === 'Completed'
+                            ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                            : st.status === 'Discontinued'
+                              ? 'bg-rose-50 text-rose-700 border-rose-200'
+                              : 'bg-blue-50 text-blue-700 border-blue-200'
+                        }`}>
+                          {st.status === 'Completed' ? 'COMPLETED' : st.status === 'Discontinued' ? 'DISCONTINUED' : 'ACTIVE'}
                         </span>
                       </td>
                     </tr>

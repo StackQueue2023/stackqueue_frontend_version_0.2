@@ -1,5 +1,7 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../api/client';
 import {
   Clock,
   ArrowRight,
@@ -80,12 +82,17 @@ export const DEFAULT_SPECIAL_OFFERS = [
 
 export default function OffersCarousel({ offers = [], compact = false }) {
   const navigate = useNavigate();
+  const { user } = useAuth();
   const activeOffers = (offers && offers.length > 0) ? offers : DEFAULT_SPECIAL_OFFERS;
   const [active, setActive] = useState(0);
   const [animating, setAnimating] = useState(false);
   const [paused, setPaused] = useState(false);
   const [claimOfferModal, setClaimOfferModal] = useState(null);
   const [copiedCode, setCopiedCode] = useState(false);
+  const [claimForm, setClaimForm] = useState({ name: '', email: '', phone: '' });
+  const [claimSubmitting, setClaimSubmitting] = useState(false);
+  const [claimStatus, setClaimStatus] = useState(null);
+  const notifiedOffersRef = useRef(new Set());
   const timerRef = useRef(null);
 
   // Keep active index within bounds if offers change
@@ -146,12 +153,79 @@ export default function OffersCarousel({ offers = [], compact = false }) {
     setTimeout(() => setCopiedCode(false), 2000);
   };
 
-  const handleClaimClick = (offer, e) => {
-    if (e) e.stopPropagation();
-    setClaimOfferModal(offer);
+  const getOfferDiscountText = (offer) => (
+    offer?.discountText || offer?.discount || (
+      offer?.discountValue
+        ? (offer.discountType === 'fixed' ? `₹${offer.discountValue} OFF` : `${offer.discountValue}% OFF`)
+        : 'Special Offer'
+    )
+  );
+
+  const sendOfferClaimNotification = async (offer, details) => {
+    const offerKey = offer?._id || offer?.title || 'offer';
+    if (notifiedOffersRef.current.has(offerKey)) return true;
+
+    const offerDiscount = getOfferDiscountText(offer);
+    const couponPart = offer?.couponCode ? ` (Coupon: ${offer.couponCode})` : '';
+    try {
+      await api.post('/api/contact', {
+        name: String(details.name || 'Student').trim(),
+        email: String(details.email || '').trim().toLowerCase(),
+        phone: String(details.phone || '').trim(),
+        enquiryType: 'Offer Claim',
+        itemTitle: offer?.title || 'Special Offer',
+        domainName: `${offerDiscount}${couponPart}`,
+        subject: `Offer Claim: ${offer?.title || 'Special Offer'}${couponPart}`,
+        message: `I would like to claim and apply for the offer "${offer?.title || 'Special Offer'}" (${offerDiscount}${couponPart}).`,
+        sourcePage: window.location.hash || 'Website Offers'
+      });
+      notifiedOffersRef.current.add(offerKey);
+      return true;
+    } catch (err) {
+      console.error('Offer claim notification failed:', err?.message || err);
+      return false;
+    }
   };
 
-  const handleApplyNow = (offer) => {
+  const handleClaimClick = (offer, e) => {
+    if (e) e.stopPropagation();
+    const savedName = user?.name || localStorage.getItem('sq_visitor_name') || '';
+    const savedEmail = user?.email || localStorage.getItem('sq_visitor_email') || '';
+    const savedPhone = user?.phone || '';
+    setClaimForm({ name: savedName, email: savedEmail, phone: savedPhone });
+    setClaimStatus(null);
+    setClaimOfferModal(offer);
+
+    if (user?.email) {
+      sendOfferClaimNotification(offer, {
+        name: user.name || 'Student',
+        email: user.email,
+        phone: user.phone || ''
+      }).then((ok) => {
+        if (ok) {
+          setClaimStatus({ type: 'success', text: 'Offer claim registered! Our academic team has been notified.' });
+        }
+      });
+    }
+  };
+
+  const handleApplyNow = async (offer) => {
+    const offerKey = offer?._id || offer?.title || 'offer';
+    if (!notifiedOffersRef.current.has(offerKey)) {
+      if (!claimForm.name.trim() || !claimForm.email.trim()) {
+        setClaimStatus({ type: 'error', text: 'Please enter your name and email to claim this offer.' });
+        return;
+      }
+      setClaimSubmitting(true);
+      setClaimStatus(null);
+      const ok = await sendOfferClaimNotification(offer, claimForm);
+      setClaimSubmitting(false);
+      if (!ok) {
+        setClaimStatus({ type: 'error', text: 'Could not send offer claim right now. Please try again.' });
+        return;
+      }
+    }
+
     setClaimOfferModal(null);
     if (offer.couponCode) {
       navigate(`/courses?coupon=${encodeURIComponent(offer.couponCode)}`);
@@ -288,7 +362,7 @@ export default function OffersCarousel({ offers = [], compact = false }) {
          ══════════════════════════════════════════════════════════════ */}
       {claimOfferModal && (
         <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-fade-in">
-          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg overflow-hidden my-8 relative animate-scale-up">
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-2xl w-full max-w-lg max-h-[90vh] overflow-y-auto my-4 relative animate-scale-up">
             {/* Modal Header */}
             <div className="bg-white p-6 relative border-b border-purple-200">
               <button
@@ -405,24 +479,61 @@ export default function OffersCarousel({ offers = [], compact = false }) {
                 </div>
               )}
 
+              {/* Student / Visitor Claim Details */}
+              <div className="p-4 bg-slate-50/70 border border-slate-200 rounded-2xl space-y-2.5">
+                <div className="text-xs font-bold text-slate-700 uppercase tracking-wide">
+                  Your Details to Claim Offer
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    placeholder="Full Name *"
+                    value={claimForm.name}
+                    onChange={(e) => setClaimForm((f) => ({ ...f, name: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500"
+                  />
+                  <input
+                    type="email"
+                    placeholder="Email Address *"
+                    value={claimForm.email}
+                    onChange={(e) => setClaimForm((f) => ({ ...f, email: e.target.value }))}
+                    className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500"
+                  />
+                </div>
+                <input
+                  type="tel"
+                  placeholder="Phone Number (Optional)"
+                  value={claimForm.phone}
+                  onChange={(e) => setClaimForm((f) => ({ ...f, phone: e.target.value }))}
+                  className="w-full px-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500"
+                />
+                {claimStatus && (
+                  <p className={`text-xs font-semibold ${claimStatus.type === 'error' ? 'text-rose-600' : 'text-emerald-700'}`}>
+                    {claimStatus.text}
+                  </p>
+                )}
+              </div>
+
               {/* Modal Action Buttons */}
               <div className="pt-2 flex flex-col sm:flex-row items-center gap-2.5">
                 <button
                   type="button"
+                  disabled={claimSubmitting}
                   onClick={() => handleApplyNow(claimOfferModal)}
-                  className="bg-white w-full sm:flex-1 py-3 px-4 hover:opacity-95 text-sq-gradient font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer border border-[#9333EA]"
+                  className="bg-white w-full sm:flex-1 py-3 px-4 hover:opacity-95 text-sq-gradient font-bold text-sm rounded-xl shadow-md transition flex items-center justify-center gap-2 cursor-pointer border border-[#9333EA] disabled:opacity-50"
                 >
                   <BookOpen className="w-4 h-4" />
-                  <span>Apply Offer to Courses</span>
+                  <span>{claimSubmitting ? 'Claiming Offer...' : 'Apply Offer to Courses'}</span>
                 </button>
 
                 <button
                   type="button"
                   onClick={() => {
+                    const offer = claimOfferModal;
                     setClaimOfferModal(null);
-                    navigate('/contact');
+                    navigate(`/contact?type=${encodeURIComponent('Offer Claim')}&item=${encodeURIComponent(offer?.title || 'Special Offer')}`);
                   }}
-                  className="w-full sm:w-auto py-3 px-4 bg-white hover:bg-white text-slate-700 font-bold text-sm rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full sm:w-auto py-3 px-4 bg-white hover:bg-white text-slate-700 font-bold text-sm rounded-xl transition flex items-center justify-center gap-1.5 cursor-pointer border border-slate-200"
                 >
                   <Phone className="w-4 h-4 text-slate-500" />
                   <span>Contact Team</span>

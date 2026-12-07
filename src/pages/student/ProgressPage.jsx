@@ -44,8 +44,8 @@ export default function ProgressPage() {
   const currentDomain = data?.domain || 'java';
   const isCompletedCourse = data?.isCompletedCourse || false;
   const availableCourses = data?.availableCourses || [];
-  const strongTopics = data?.strongTopics?.length ? data.strongTopics : ['Variables & Data Types', 'Control Structures', 'Basic Problem Solving'];
-  const weakTopics = data?.weakTopics?.length ? data.weakTopics : ['Complex Algorithms', 'Recursion & Optimization'];
+  const strongTopics = data?.strongTopics || [];
+  const weakTopics = data?.weakTopics || [];
 
   return (
     <div className="space-y-6 pb-12 max-w-5xl mx-auto">
@@ -122,13 +122,13 @@ export default function ProgressPage() {
 
         <div className="bg-white border border-blue-200 p-4 rounded-xl space-y-1 shadow-sm">
           <span className="text-slate-600 text-xs font-semibold">Accuracy Rate</span>
-          <p className="text-2xl font-black text-emerald-700 font-mono">{stats.accuracyRate || 85}%</p>
+          <p className="text-2xl font-black text-emerald-700 font-mono">{(stats.totalAttempts || 0) > 0 ? (stats.accuracyRate ?? 0) : 0}%</p>
           <span className="text-[11px] text-slate-500 font-medium">Industry pass mark: 80%</span>
         </div>
 
         <div className="bg-white border border-blue-200 p-4 rounded-xl space-y-1 shadow-sm">
           <span className="text-slate-600 text-xs font-semibold">Practice Time</span>
-          <p className="text-2xl font-black text-blue-800 font-mono">{stats.timeSpentMinutes || 120}m</p>
+          <p className="text-2xl font-black text-blue-800 font-mono">{stats.timeSpentMinutes ?? 0}m</p>
           <span className="text-[11px] text-slate-500 font-medium">Hands-on problem solving</span>
         </div>
 
@@ -148,14 +148,18 @@ export default function ProgressPage() {
           </div>
           <p className="text-xs text-slate-600">High accuracy recorded in these syllabus areas:</p>
           <div className="space-y-2">
-            {strongTopics.map((topic, i) => (
-              <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200 text-xs">
-                <span className="font-semibold text-slate-800">{topic}</span>
-                <span className="text-[11px] font-mono font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">
-                  Passed
-                </span>
-              </div>
-            ))}
+            {strongTopics.length === 0 ? (
+              <p className="text-xs text-slate-400 italic py-2">No attempts recorded yet — solve tasks to build topic mastery.</p>
+            ) : (
+              strongTopics.map((topic, i) => (
+                <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200 text-xs">
+                  <span className="font-semibold text-slate-800">{topic}</span>
+                  <span className="text-[11px] font-mono font-bold text-emerald-700 bg-white px-2 py-0.5 rounded border border-emerald-200">
+                    Passed
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
 
@@ -166,14 +170,18 @@ export default function ProgressPage() {
           </div>
           <p className="text-xs text-slate-600">Recommended syllabus areas to review:</p>
           <div className="space-y-2">
-            {weakTopics.map((topic, i) => (
-              <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200 text-xs">
-                <span className="font-semibold text-slate-800">{topic}</span>
-                <span className="text-[11px] font-mono font-bold text-amber-800 bg-white px-2 py-0.5 rounded border border-amber-200">
-                  Re-practice
-                </span>
-              </div>
-            ))}
+            {weakTopics.length === 0 ? (
+              <p className="text-xs text-slate-400 italic py-2">No weak topics flagged yet.</p>
+            ) : (
+              weakTopics.map((topic, i) => (
+                <div key={i} className="flex items-center justify-between p-2.5 rounded-xl bg-white border border-blue-200 text-xs">
+                  <span className="font-semibold text-slate-800">{topic}</span>
+                  <span className="text-[11px] font-mono font-bold text-amber-800 bg-white px-2 py-0.5 rounded border border-amber-200">
+                    Re-practice
+                  </span>
+                </div>
+              ))
+            )}
           </div>
         </div>
       </div>

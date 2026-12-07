@@ -26,7 +26,8 @@ import {
   Activity,
   CreditCard,
   Briefcase,
-  Bell
+  Bell,
+  Mail
 } from 'lucide-react';
 
 export default function Sidebar() {
@@ -82,6 +83,7 @@ export default function Sidebar() {
     { to: '/admin/batches', label: 'Batches & Colleges', icon: GraduationCap },
     { to: '/admin/tutors', label: 'Tutor Management', icon: UserCheck, badge: 'Resume' },
     { to: '/admin/badges', label: 'Badges & XP Rules', icon: Award },
+    { to: '/admin/inquiries', label: 'Enquiry & Visitors', icon: Mail, badge: 'Live' },
     { to: '/admin/users', label: 'User Management', icon: Users }
   ];
 

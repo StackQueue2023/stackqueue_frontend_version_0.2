@@ -8,10 +8,17 @@ import {
   CheckCircle2,
   Clock,
   Phone,
-  MessageSquare
+  MessageSquare,
+  Globe,
+  Monitor,
+  Smartphone,
+  RefreshCw,
+  Users,
+  History
 } from 'lucide-react';
 
 export default function AdminInquiriesPage() {
+  const [activeTab, setActiveTab] = useState('enquiries'); // 'enquiries' | 'visitors'
   const [messages, setMessages] = useState([]);
   const [counts, setCounts] = useState({ total: 0, unread: 0 });
   const [loading, setLoading] = useState(true);
@@ -21,6 +28,25 @@ export default function AdminInquiriesPage() {
   const [replyText, setReplyText] = useState('');
   const [replying, setReplying] = useState(false);
   const [feedback, setFeedback] = useState('');
+
+  // Live Visitors state
+  const [visitorData, setVisitorData] = useState({ onlineNow: 0, todayVisitors: 0, totalVisitors: 0, visitors: [] });
+  const [loadingVisitors, setLoadingVisitors] = useState(false);
+  const [showAllHistory, setShowAllHistory] = useState(false);
+
+  const loadVisitors = async (allMode = showAllHistory) => {
+    setLoadingVisitors(true);
+    try {
+      const res = await api.get(`/contact/admin/visitors?mode=${allMode ? 'all' : 'latest'}`);
+      if (res.data?.success && res.data.data) {
+        setVisitorData(res.data.data);
+      }
+    } catch (err) {
+      console.error('Failed to load visitors:', err);
+    } finally {
+      setLoadingVisitors(false);
+    }
+  };
 
   const loadMessages = async () => {
     setLoading(true);
@@ -40,6 +66,13 @@ export default function AdminInquiriesPage() {
   useEffect(() => {
     loadMessages();
   }, [statusFilter]);
+
+  useEffect(() => {
+    loadVisitors(showAllHistory);
+    if (activeTab !== 'visitors') return;
+    const timer = setInterval(() => loadVisitors(showAllHistory), 15000);
+    return () => clearInterval(timer);
+  }, [activeTab, showAllHistory]);
 
   const handleSelectMessage = async (msg) => {
     setActiveMessage(msg);
@@ -70,7 +103,7 @@ export default function AdminInquiriesPage() {
         status: 'REPLIED'
       });
       if (res.data.success) {
-        setFeedback('Reply saved and inquiry marked as REPLIED!');
+        setFeedback(res.data.emailSent ? 'Reply emailed to student and saved!' : (res.data.message || 'Reply saved and inquiry marked as REPLIED!'));
         loadMessages();
       }
     } catch (err) {
@@ -114,15 +147,163 @@ export default function AdminInquiriesPage() {
 
         <div className="flex items-center space-x-3">
           <div className="bg-white px-4 py-2 rounded-xl border border-slate-200 shadow-sm text-center">
-            <span className="text-xs text-slate-500 block">Total</span>
+            <span className="text-xs text-slate-500 block">Enquiries</span>
             <span className="text-sm font-bold text-slate-900">{counts.total}</span>
           </div>
           <div className="bg-white px-4 py-2 rounded-xl border border-amber-200 shadow-sm text-center">
             <span className="text-xs text-amber-700 block">Unread</span>
             <span className="text-sm font-bold text-amber-800">{counts.unread}</span>
           </div>
+          <div className="bg-white px-4 py-2 rounded-xl border border-emerald-200 shadow-sm text-center">
+            <span className="text-xs text-emerald-700 block">Online Now</span>
+            <span className="text-sm font-bold text-emerald-700">{visitorData.onlineNow}</span>
+          </div>
         </div>
       </div>
+
+      {/* Main Switch Tabs: Student Enquiries vs Live Site Visitors */}
+      <div className="flex items-center gap-2 bg-white p-1.5 rounded-2xl border border-slate-200 w-fit shadow-xs">
+        <button
+          type="button"
+          onClick={() => setActiveTab('enquiries')}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            activeTab === 'enquiries' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Mail className="w-3.5 h-3.5" />
+          <span>Student Enquiries ({counts.total})</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => { setActiveTab('visitors'); loadVisitors(); }}
+          className={`px-4 py-2 rounded-xl text-xs font-bold flex items-center gap-2 transition cursor-pointer ${
+            activeTab === 'visitors' ? 'bg-purple-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-50'
+          }`}
+        >
+          <Globe className="w-3.5 h-3.5" />
+          <span>Live Site Visitors ({visitorData.onlineNow} Online)</span>
+        </button>
+      </div>
+
+      {activeTab === 'visitors' ? (
+        <div className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div className="bg-white p-4 rounded-2xl border border-emerald-200 shadow-xs flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase text-emerald-700">Live Visitors (Last 5 Min)</p>
+                <p className="text-2xl font-black text-slate-900 mt-0.5">{visitorData.onlineNow}</p>
+              </div>
+              <span className="w-3 h-3 rounded-full bg-emerald-500 animate-pulse" />
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-purple-200 shadow-xs flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase text-purple-700">Today&apos;s Visitors</p>
+                <p className="text-2xl font-black text-slate-900 mt-0.5">{visitorData.todayVisitors}</p>
+              </div>
+              <Users className="w-6 h-6 text-purple-600" />
+            </div>
+            <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex items-center justify-between">
+              <div>
+                <p className="text-[11px] font-bold uppercase text-slate-500">Total Tracked Sessions</p>
+                <p className="text-2xl font-black text-slate-900 mt-0.5">{visitorData.totalVisitors}</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !showAllHistory;
+                    setShowAllHistory(next);
+                    loadVisitors(next);
+                  }}
+                  className={`px-3 py-1.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 cursor-pointer transition ${
+                    showAllHistory
+                      ? 'bg-purple-600 text-white border-purple-600'
+                      : 'bg-white text-purple-700 border-purple-200 hover:bg-purple-50'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" />
+                  <span>{showAllHistory ? 'Last 3 Months' : 'History (3M)'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => loadVisitors(showAllHistory)}
+                  disabled={loadingVisitors}
+                  className="px-3 py-1.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-700 hover:bg-slate-50 flex items-center gap-1.5 cursor-pointer"
+                >
+                  <RefreshCw className={`w-3.5 h-3.5 ${loadingVisitors ? 'animate-spin' : ''}`} />
+                  <span>Refresh</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 border-b border-slate-200 text-slate-700 font-black">
+                  <tr>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Visitor</th>
+                    <th className="px-4 py-3">IP &amp; Location</th>
+                    <th className="px-4 py-3">Device / Browser</th>
+                    <th className="px-4 py-3">Current Page &amp; Views</th>
+                    <th className="px-4 py-3">Last Active</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {(visitorData.visitors || []).length === 0 ? (
+                    <tr>
+                      <td colSpan="6" className="text-center py-10 text-slate-400 font-semibold">
+                        No site visitors recorded yet.
+                      </td>
+                    </tr>
+                  ) : (
+                    (visitorData.visitors || []).map((v) => (
+                      <tr key={v._id} className="hover:bg-slate-50/60">
+                        <td className="px-4 py-3 whitespace-nowrap">
+                          {v.isOnline ? (
+                            <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[10px] font-black">
+                              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                              ONLINE
+                            </span>
+                          ) : (
+                            <span className="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-bold">
+                              RECENT
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-bold text-slate-900">{v.userName || 'Guest Visitor'}</div>
+                          <div className="text-[11px] text-slate-500">{v.userEmail || v.userRole || 'guest'}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-mono text-[11px] text-slate-800">{v.ipAddress}</div>
+                          <div className="text-[11px] text-slate-500">{[v.city, v.country].filter(Boolean).join(', ') || 'Location N/A'}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="flex items-center gap-1.5 font-semibold text-slate-800">
+                            {v.deviceType === 'Mobile' ? <Smartphone className="w-3.5 h-3.5 text-purple-600" /> : <Monitor className="w-3.5 h-3.5 text-purple-600" />}
+                            <span>{v.deviceType} · {v.browser}</span>
+                          </div>
+                          <div className="text-[11px] text-slate-500">{v.os}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-mono text-[11px] text-purple-700 font-semibold">{v.pagePath || '/'}</div>
+                          <div className="text-[11px] text-slate-500">{v.pageViews || 1} page view(s)</div>
+                        </td>
+                        <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                          {v.lastActiveAt ? new Date(v.lastActiveAt).toLocaleString('en-IN') : '-'}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <>
 
       {/* Filter Toolbar */}
       <div className="bg-white p-4 rounded-2xl border border-slate-200 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -274,6 +455,8 @@ export default function AdminInquiriesPage() {
           )}
         </div>
       </div>
+      </>
+      )}
     </div>
   );
 }
