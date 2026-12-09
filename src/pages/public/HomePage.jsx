@@ -237,7 +237,7 @@ export default function HomePage() {
               <Rocket className="w-5 h-5" />
             </div>
             <p className="text-3xl font-black text-[#111827] font-mono tracking-tight">
-              <AnimatedCounter value={statistics.productsDeveloped || '28+'} />
+              <AnimatedCounter value={parseInt(String(statistics.productsDeveloped || '0').replace(/\D/g, ''), 10) > 0 ? statistics.productsDeveloped : '15+'} />
             </p>
             <span className="text-xs font-bold text-[#111827] block">Products Developed</span>
             <span className="text-[10px] text-[#6B7280] font-semibold block">Live applications</span>
@@ -261,7 +261,7 @@ export default function HomePage() {
               <Layers className="w-5 h-5" />
             </div>
             <p className="text-3xl font-black text-[#111827] font-mono tracking-tight">
-              <AnimatedCounter value={statistics.industryProjects || '120+'} />
+              <AnimatedCounter value={parseInt(String(statistics.industryProjects || '0').replace(/\D/g, ''), 10) > 0 ? statistics.industryProjects : '15+'} />
             </p>
             <span className="text-xs font-bold text-[#111827] block">Industry Projects</span>
             <span className="text-[10px] text-[#6B7280] font-semibold block">Enterprise grade</span>
