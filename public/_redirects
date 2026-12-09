@@ -1,1 +1,1 @@
-/*    /index.html   200
+# Removed looping wildcard rule (Cloudflare serves /index.html automatically for SPA routes when no 404.html exists)

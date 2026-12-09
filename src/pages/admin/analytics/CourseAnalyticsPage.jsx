@@ -169,8 +169,17 @@ export default function CourseAnalyticsPage() {
     selectedEnrollmentStatus !== 'All' ||
     searchQuery.trim() !== '';
 
-  const completedCount = studentRows.filter(s => s.status === 'Completed').length;
-  const completionRateVal = Math.round((completedCount / (studentRows.length || 1)) * 100);
+  const totalStudentsCount = totalStudents || totalEnrolled || studentRows.length;
+  const currentlyLearningCount = data?.academicAnalytics?.active ?? studentRows.filter(s => s.status === 'Active').length;
+  const completedCount = data?.academicAnalytics?.completed ?? studentRows.filter(s => s.status === 'Completed').length;
+  const discontinuedCount = data?.academicAnalytics?.discontinued ?? studentRows.filter(s => s.status === 'Discontinued').length;
+  const syllabusPendingCount = Math.max(0, totalStudentsCount - completedCount - discontinuedCount);
+  const completionRateVal = totalStudentsCount > 0 ? Math.round((completedCount / totalStudentsCount) * 100) : 0;
+
+  const paidInFullCount = data?.paymentAnalytics?.paidStudentsCount ?? studentRows.filter(s => s.paymentStatus === 'Paid').length;
+  const partiallyPaidCount = data?.paymentAnalytics?.partiallyPaidStudentsCount ?? studentRows.filter(s => s.paymentStatus === 'Partial').length;
+  const paymentPendingCount = data?.paymentAnalytics?.pendingStudentsCount ?? studentRows.filter(s => s.paymentStatus === 'Pending').length;
+  const overallPaymentCollectionRate = totalAgreedFee > 0 ? Math.round((totalCollectedFee / totalAgreedFee) * 100) : 0;
 
   return (
     <div className="space-y-8 pb-16 max-w-7xl mx-auto">
@@ -239,74 +248,85 @@ export default function CourseAnalyticsPage() {
           />
         </div>
 
-        {/* Financial KPI Cards (7 Cols) */}
-        <div className="md:col-span-7 grid grid-cols-2 sm:grid-cols-3 gap-4">
-          <AnalyticsKpiCard
-            title="Total Agreed Fees"
-            value={`₹${totalAgreedFee.toLocaleString()}`}
-            subtitle="Agreed student fee volume"
-            icon={CreditCard}
-            color="purple"
-            badge="Full Commitment"
-          />
-          <AnalyticsKpiCard
-            title="Collected Amount"
-            value={`₹${totalCollectedFee.toLocaleString()}`}
-            subtitle="Received installments"
-            icon={CheckCircle2}
-            color="emerald"
-            badge={`${Math.round((totalCollectedFee / (totalAgreedFee || 1)) * 100)}% Realized`}
-          />
-          <AnalyticsKpiCard
-            title="Pending Receivables"
-            value={`₹${totalPendingFee.toLocaleString()}`}
-            subtitle="Installments due / balance"
-            icon={Clock}
-            color="amber"
-            badge="Scheduled Balance"
-          />
-          <AnalyticsKpiCard
-            title="Total Catalog Courses"
-            value={catalogCoursesCount}
-            subtitle="Active domain syllabi"
-            icon={BookOpen}
-            color="cyan"
-            badge="Catalog Syllabi"
-          />
-          <AnalyticsKpiCard
-            title="Active Learners"
-            value={learnersCount}
-            subtitle="Currently enrolled students"
-            icon={GraduationCap}
-            color="purple"
-            badge="Verified Records"
-          />
-          <AnalyticsKpiCard
-            title="Completion Rate"
-            value={`${completionRateVal}%`}
-            subtitle="Graduated / Completed"
-            icon={CheckCircle2}
-            color="emerald"
-            badge="Institute Metric"
-          />
+        {/* Academic Summary & Payment Summary Cards (7 Cols) */}
+        <div className="md:col-span-7 space-y-4">
+          <div className="space-y-2">
+            <div className="text-[11px] font-black uppercase tracking-wider text-blue-700 font-mono">Academic &amp; Syllabus Summary</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <AnalyticsKpiCard
+                title="Total Enrolled"
+                value={totalStudentsCount}
+                subtitle="Enrolled learners"
+                icon={GraduationCap}
+                color="purple"
+                badge="Verified Records"
+              />
+              <AnalyticsKpiCard
+                title="Currently Learning"
+                value={currentlyLearningCount}
+                subtitle="Active in syllabus"
+                icon={BookOpen}
+                color="cyan"
+                badge={`${syllabusPendingCount} Syllabus Pending`}
+              />
+              <AnalyticsKpiCard
+                title="Syllabus Completion"
+                value={`${completionRateVal}%`}
+                subtitle={`${completedCount} Completed • ${discontinuedCount} Discontinued`}
+                icon={CheckCircle2}
+                color="emerald"
+                badge="Academic Metric"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-2">
+            <div className="text-[11px] font-black uppercase tracking-wider text-emerald-700 font-mono">Course Payment Summary</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+              <AnalyticsKpiCard
+                title="Total Course Fees"
+                value={`₹${totalAgreedFee.toLocaleString()}`}
+                subtitle="Agreed student fee volume"
+                icon={CreditCard}
+                color="purple"
+                badge="Full Commitment"
+              />
+              <AnalyticsKpiCard
+                title="Total Fees Paid"
+                value={`₹${totalCollectedFee.toLocaleString()}`}
+                subtitle={`${paidInFullCount} Paid in Full • ${partiallyPaidCount} Partial`}
+                icon={CheckCircle2}
+                color="emerald"
+                badge={`${overallPaymentCollectionRate}% Collected`}
+              />
+              <AnalyticsKpiCard
+                title="Balance Fees Due"
+                value={`₹${totalPendingFee.toLocaleString()}`}
+                subtitle={`${paymentPendingCount} Payment Pending`}
+                icon={Clock}
+                color="amber"
+                badge="Outstanding Dues"
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* 2.5 Domain-Wise Student Calculation & Financial Performance Table */}
+      {/* 2.5 SECTION A – COURSE & SYLLABUS COMPLETION */}
       <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <div className="flex items-center gap-2">
-              <BarChart3 className="w-4 h-4 text-blue-600" />
+              <GraduationCap className="w-4 h-4 text-blue-600" />
               <h3 className="text-base font-black text-slate-900 tracking-tight">
-                Course Domain-Wise Calculations & Receivables
+                Section A – Course &amp; Syllabus Completion
               </h3>
               <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-blue-50 text-blue-700 border border-blue-200">
-                Live Database Records
+                Academic Progression Only
               </span>
             </div>
             <p className="text-xs text-slate-500 mt-1">
-              Dynamic student enrollment breakdown, active learning progression, fee commitments, verified collections, and pending balances across all course domains.
+              Tracks actual syllabus completion, currently learning students, and discontinued enrollments — independent of fee payments.
             </p>
           </div>
 
@@ -317,64 +337,40 @@ export default function CourseAnalyticsPage() {
           </div>
         </div>
 
-        {/* The Table */}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-xs border-collapse">
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-700 font-bold font-mono uppercase tracking-wider text-[11px]">
                 <th className="py-3 px-4">Course Name</th>
-                <th className="py-3 px-3 text-center">Enrolled</th>
-                <th className="py-3 px-3 text-center">Active</th>
-                <th className="py-3 px-3 text-center">Completed</th>
-                <th className="py-3 px-3 text-center">Pending</th>
-                <th className="py-3 px-4 text-right">Total Agreed Fees</th>
-                <th className="py-3 px-4 text-right">Collected (Verified)</th>
-                <th className="py-3 px-4 text-right">Pending Receivables</th>
-                <th className="py-3 px-3 text-center">Completion %</th>
+                <th className="py-3 px-3 text-center">Total Enrolled</th>
+                <th className="py-3 px-3 text-center">Currently Learning</th>
+                <th className="py-3 px-3 text-center">Syllabus Completed</th>
+                <th className="py-3 px-3 text-center">Syllabus Pending</th>
+                <th className="py-3 px-3 text-center">Discontinued</th>
+                <th className="py-3 px-3 text-center">Syllabus Completion %</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-800">
               {effectiveDomainStats.filter((item) => (item.enrolled || 0) > 0).map((item, idx) => {
                 const isSelected = selectedDomainFilter === item.domain || selectedDomainFilter === item.courseTitle;
-                const hasStudents = item.enrolled > 0;
                 return (
                   <tr
                     key={idx}
-                    onClick={() => {
-                      if (hasStudents) {
-                        setSelectedDomainFilter(selectedDomainFilter === item.domain ? 'All' : item.domain);
-                      }
-                    }}
-                    className={`transition ${hasStudents ? 'cursor-pointer hover:bg-blue-50/40' : 'opacity-60 bg-slate-50/30'} ${isSelected ? 'bg-blue-50/80 ring-1 ring-blue-400 font-semibold' : ''}`}
+                    onClick={() => setSelectedDomainFilter(selectedDomainFilter === item.domain ? 'All' : item.domain)}
+                    className={`transition cursor-pointer hover:bg-blue-50/40 ${isSelected ? 'bg-blue-50/80 ring-1 ring-blue-400 font-semibold' : ''}`}
                   >
                     <td className="py-3.5 px-4 font-bold text-slate-900 flex items-center gap-2">
-                      <span className={`w-2.5 h-2.5 rounded-full ${hasStudents ? 'bg-blue-600' : 'bg-slate-300'}`} />
+                      <span className="w-2.5 h-2.5 rounded-full bg-blue-600" />
                       <span>{item.courseTitle || item.domain}</span>
                       {item.domainCategory && item.domainCategory !== item.courseTitle && (
                         <span className="text-[10px] font-normal text-slate-400 font-mono">({item.domainCategory})</span>
                       )}
                     </td>
-                    <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-900">
-                      {item.enrolled}
-                    </td>
-                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-blue-700">
-                      {item.active}
-                    </td>
-                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-emerald-700">
-                      {item.completed}
-                    </td>
-                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-amber-700">
-                      {item.pending}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
-                      ₹{item.totalFees.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700">
-                      ₹{item.collected.toLocaleString()}
-                    </td>
-                    <td className="py-3.5 px-4 text-right font-mono font-bold text-amber-700">
-                      ₹{item.pendingReceivables.toLocaleString()}
-                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono font-bold text-slate-900">{item.enrolled}</td>
+                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-blue-700">{item.active}</td>
+                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-emerald-700">{item.completed}</td>
+                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-amber-700">{item.pending}</td>
+                    <td className="py-3.5 px-3 text-center font-mono font-semibold text-rose-600">{item.discontinued || 0}</td>
                     <td className="py-3.5 px-3 text-center font-mono font-bold">
                       <span className={`px-2 py-0.5 rounded-full text-[10px] ${item.completionRate > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-600'}`}>
                         {item.completionRate}%
@@ -387,14 +383,108 @@ export default function CourseAnalyticsPage() {
             <tfoot>
               <tr className="border-t-2 border-slate-300 bg-slate-100/70 font-black text-slate-900 font-mono text-[11px]">
                 <td className="py-3 px-4">TOTALS (All Courses)</td>
-                <td className="py-3 px-3 text-center">{totalStudents}</td>
-                <td className="py-3 px-3 text-center text-blue-800">{learnersCount}</td>
+                <td className="py-3 px-3 text-center">{totalStudentsCount}</td>
+                <td className="py-3 px-3 text-center text-blue-800">{currentlyLearningCount}</td>
                 <td className="py-3 px-3 text-center text-emerald-800">{completedCount}</td>
-                <td className="py-3 px-3 text-center text-amber-800">{totalStudents - completedCount}</td>
+                <td className="py-3 px-3 text-center text-amber-800">{syllabusPendingCount}</td>
+                <td className="py-3 px-3 text-center text-rose-700">{discontinuedCount}</td>
+                <td className="py-3 px-3 text-center">{completionRateVal}%</td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </div>
+
+      {/* 2.55 SECTION B – COURSE PAYMENT DETAILS */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <CreditCard className="w-4 h-4 text-emerald-600" />
+              <h3 className="text-base font-black text-slate-900 tracking-tight">
+                Section B – Course Payment Details
+              </h3>
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold font-mono bg-emerald-50 text-emerald-700 border border-emerald-200">
+                Verified Transactions Only
+              </span>
+            </div>
+            <p className="text-xs text-slate-500 mt-1">
+              Course-wise agreed fees, verified payments collected, balance fees due, and payment status counts — independent of syllabus completion.
+            </p>
+          </div>
+
+          <div className="flex items-center gap-2 text-xs font-mono font-bold text-slate-600 bg-slate-50 px-3 py-1.5 rounded-xl border border-slate-200">
+            <span>Collection Rate: <strong className="text-emerald-700">{overallPaymentCollectionRate}%</strong></span>
+            <span>•</span>
+            <span>Paid in Full: <strong className="text-emerald-700">{paidInFullCount}</strong></span>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50/70 text-slate-700 font-bold font-mono uppercase tracking-wider text-[11px]">
+                <th className="py-3 px-4">Course Name</th>
+                <th className="py-3 px-4 text-right">Total Course Fees</th>
+                <th className="py-3 px-4 text-right">Total Fees Paid</th>
+                <th className="py-3 px-4 text-right">Balance Fees Due</th>
+                <th className="py-3 px-3 text-center">Payment Collection %</th>
+                <th className="py-3 px-3 text-center">Paid in Full</th>
+                <th className="py-3 px-3 text-center">Partially Paid</th>
+                <th className="py-3 px-3 text-center">Payment Pending</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-800">
+              {effectiveDomainStats.filter((item) => (item.enrolled || 0) > 0).map((item, idx) => {
+                const isSelected = selectedDomainFilter === item.domain || selectedDomainFilter === item.courseTitle;
+                const payPct = item.paymentCollectionRate ?? (item.totalFees > 0 ? Math.round((item.collected / item.totalFees) * 100) : 0);
+                return (
+                  <tr
+                    key={idx}
+                    onClick={() => setSelectedDomainFilter(selectedDomainFilter === item.domain ? 'All' : item.domain)}
+                    className={`transition cursor-pointer hover:bg-emerald-50/40 ${isSelected ? 'bg-emerald-50/80 ring-1 ring-emerald-400 font-semibold' : ''}`}
+                  >
+                    <td className="py-3.5 px-4 font-bold text-slate-900 flex items-center gap-2">
+                      <span className="w-2.5 h-2.5 rounded-full bg-emerald-600" />
+                      <span>{item.courseTitle || item.domain}</span>
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-slate-900">
+                      ₹{(item.totalFees || 0).toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-emerald-700">
+                      ₹{(item.collected || 0).toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-4 text-right font-mono font-bold text-amber-700">
+                      ₹{(item.pendingReceivables || 0).toLocaleString()}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono font-bold">
+                      <span className={`px-2 py-0.5 rounded-full text-[10px] ${payPct === 100 ? 'bg-emerald-100 text-emerald-800' : payPct > 0 ? 'bg-blue-100 text-blue-800' : 'bg-slate-100 text-slate-600'}`}>
+                        {payPct}%
+                      </span>
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono font-bold text-emerald-700">
+                      {item.paidStudentsCount ?? 0}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono font-bold text-blue-700">
+                      {item.partiallyPaidStudentsCount ?? 0}
+                    </td>
+                    <td className="py-3.5 px-3 text-center font-mono font-bold text-amber-700">
+                      {item.pendingPaymentStudentsCount ?? 0}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+            <tfoot>
+              <tr className="border-t-2 border-slate-300 bg-slate-100/70 font-black text-slate-900 font-mono text-[11px]">
+                <td className="py-3 px-4">TOTALS (All Courses)</td>
                 <td className="py-3 px-4 text-right">₹{totalAgreedFee.toLocaleString()}</td>
                 <td className="py-3 px-4 text-right text-emerald-800">₹{totalCollectedFee.toLocaleString()}</td>
                 <td className="py-3 px-4 text-right text-amber-800">₹{totalPendingFee.toLocaleString()}</td>
-                <td className="py-3 px-3 text-center">{completionRateVal}%</td>
+                <td className="py-3 px-3 text-center">{overallPaymentCollectionRate}%</td>
+                <td className="py-3 px-3 text-center text-emerald-800">{paidInFullCount}</td>
+                <td className="py-3 px-3 text-center text-blue-800">{partiallyPaidCount}</td>
+                <td className="py-3 px-3 text-center text-amber-800">{paymentPendingCount}</td>
               </tr>
             </tfoot>
           </table>

@@ -3437,9 +3437,9 @@ export default function AdminLmsManagementPage() {
                     onChange={(e) => setEditStudentForm({ ...editStudentForm, feePaymentStatus: e.target.value })}
                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
                   >
-                    <option value="Paid">Fully Paid</option>
+                    <option value="Paid">Paid in Full</option>
                     <option value="Partially Paid">Partially Paid</option>
-                    <option value="Pending">Pending</option>
+                    <option value="Pending">Payment Pending</option>
                   </select>
                 </div>
 
@@ -3451,8 +3451,8 @@ export default function AdminLmsManagementPage() {
                     className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
                   >
                     <option value="Active">Active</option>
-                    <option value="Course Completed">Course Completed</option>
-                    <option value="Course Discontinued">Course Discontinued</option>
+                    <option value="Course Completed">Completed</option>
+                    <option value="Course Discontinued">Discontinued</option>
                   </select>
                 </div>
               </div>
