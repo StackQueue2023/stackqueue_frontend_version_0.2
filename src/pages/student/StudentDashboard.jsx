@@ -162,12 +162,25 @@ function LiveClassCard({ session }) {
 }
 
 /* ── Current Domain Card ── */
-function CurrentDomainCard({ domain, course, analytics, onClick }) {
+function CurrentDomainCard({ domain, course, enrolledItem, fallbackTutorName, analytics, onClick }) {
   const meta = getDomainMeta(domain);
-  const pct = analytics?.syllabusProgress || 0;
-  const done = analytics?.completedTasks || 0;
-  const total = analytics?.totalTasks || 0;
-  const pts = analytics?.totalPoints || 0;
+  const pct = enrolledItem ? (enrolledItem.progressPercentage ?? 0) : (analytics?.syllabusProgress || 0);
+  const completedModules = enrolledItem ? (enrolledItem.completedModulesCount ?? 0) : 0;
+  const totalModules = enrolledItem ? (enrolledItem.totalModulesCount ?? (analytics?.moduleStats?.length || 0)) : (analytics?.moduleStats?.length || 0);
+  const courseStatus = enrolledItem?.courseStatus || (pct >= 100 && totalModules > 0 ? 'Completed' : pct > 0 ? 'In Progress' : 'Not Started');
+  const tutorDisplay = enrolledItem?.tutorName || fallbackTutorName || 'Assigned Tutor';
+  const completionDateText = courseStatus === 'Completed' && enrolledItem?.completionDate
+    ? new Date(enrolledItem.completionDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+    : '—';
+
+  const statusBadgeClass =
+    courseStatus === 'Completed'
+      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
+      : courseStatus === 'In Progress'
+        ? 'bg-blue-100 text-blue-800 border-blue-300'
+        : courseStatus === 'Discontinued'
+          ? 'bg-rose-100 text-rose-800 border-rose-300'
+          : 'bg-amber-100 text-amber-800 border-amber-300';
 
   return (
     <div
@@ -183,15 +196,15 @@ function CurrentDomainCard({ domain, course, analytics, onClick }) {
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex flex-wrap items-center gap-2 mb-1.5">
-              <span className="text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-800 border border-blue-300">
-                Current Enrolled
+              <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${statusBadgeClass}`}>
+                {courseStatus}
               </span>
               <span className="text-[11px] font-semibold text-blue-700">
                 {course?.durationText || (course?.durationWeeks ? `${course.durationWeeks} Weeks` : 'Curriculum')}
               </span>
             </div>
             <h3 className="text-xl font-black text-[#0F172A] group-hover:text-[#0F172A] transition-colors truncate">
-              {course?.title || `${meta.label} Full Stack Development`}
+              {enrolledItem?.courseName || course?.title || `${meta.label} Full Stack Development`}
             </h3>
             <p className="text-xs text-slate-700 mt-1 line-clamp-1">
               {course?.description || `Master ${meta.label} from fundamentals to advanced tasks and real projects.`}
@@ -200,22 +213,22 @@ function CurrentDomainCard({ domain, course, analytics, onClick }) {
             {/* Progress bar */}
             <div className="mt-4 space-y-1 max-w-md">
               <div className="flex justify-between text-[11px] font-bold text-blue-800">
-                <span>Syllabus Progress</span>
+                <span>Module Completion Progress</span>
                 <span className="text-blue-700">{pct}% Completed</span>
               </div>
-              <ProgressBar pct={pct} colorClass="from-blue-600 to-indigo-600"/>
+              <ProgressBar pct={pct} colorClass={courseStatus === 'Completed' ? 'from-emerald-500 to-teal-500' : 'from-blue-600 to-indigo-600'}/>
             </div>
 
             {/* Stats row */}
             <div className="flex flex-wrap gap-4 mt-3.5 text-[11px] font-bold">
               <span className="flex items-center gap-1 text-blue-900">
-                <Target className="w-3.5 h-3.5 text-blue-600"/> {done}/{total} Tasks Done
+                <User className="w-3.5 h-3.5 text-blue-600"/> Tutor: {tutorDisplay}
               </span>
               <span className="flex items-center gap-1 text-blue-900">
-                <Zap className="w-3.5 h-3.5 text-amber-500"/> {pts} Points Earned
+                <BookOpen className="w-3.5 h-3.5 text-blue-600"/> {completedModules}/{totalModules} Modules
               </span>
               <span className="flex items-center gap-1 text-blue-900">
-                <BookOpen className="w-3.5 h-3.5 text-blue-600"/> {analytics?.moduleStats?.length || 0} Modules
+                <Calendar className="w-3.5 h-3.5 text-blue-600"/> Completion: {completionDateText}
               </span>
             </div>
           </div>
@@ -512,17 +525,17 @@ export default function StudentDashboard() {
 
   const currentDomain = domainData?.domain;
   const currentCourse = domainData?.course;
-  const previousCourses = domainData?.previousCourses || [];
+  const enrolledCourses = Array.isArray(domainData?.enrolledCourses) ? domainData.enrolledCourses : [];
+  const previousCourses = (domainData?.previousCourses || []).filter(p => p.finalProgress >= 100);
 
   const allInternships = domainData?.internships || [];
   const currentInternships = allInternships.filter(i => i.status === 'in_progress' || i.status === 'enrolled');
   const completedInternships = allInternships.filter(i => i.status === 'completed');
 
   // Navigate to single reusable course details page
-  const handleOpenCurrentCourse = () => {
-    if (!currentDomain) return;
-    const cId = currentCourse?._id;
-    navigate(`/student/course?domain=${currentDomain}${cId ? `&courseId=${cId}` : ''}`);
+  const handleOpenCourse = (courseDomain, cId) => {
+    if (!courseDomain && !cId) return;
+    navigate(`/student/course?domain=${courseDomain || 'general'}${cId ? `&courseId=${cId}` : ''}`);
   };
 
   const handleOpenCompletedCourse = (prev) => {
@@ -602,19 +615,34 @@ export default function StudentDashboard() {
         <div className="flex items-center justify-between px-1">
           <h2 className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
             <BookOpen className="w-4 h-4 text-purple-600"/>
-            Current Courses
+            Current Courses ({enrolledCourses.length > 0 ? enrolledCourses.length : (currentDomain ? 1 : 0)})
           </h2>
           <span className="text-[11px] text-slate-400 font-semibold">
             Click to view your live syllabus & tasks
           </span>
         </div>
 
-        {currentDomain ? (
+        {enrolledCourses.length > 0 ? (
+          <div className="space-y-4">
+            {enrolledCourses.map((ec, idx) => (
+              <CurrentDomainCard
+                key={ec.courseId || ec._id || idx}
+                domain={ec.domain || currentDomain}
+                course={ec.course || currentCourse}
+                enrolledItem={ec}
+                fallbackTutorName={tutorName}
+                analytics={analytics}
+                onClick={() => handleOpenCourse(ec.domain || currentDomain, ec.courseId)}
+              />
+            ))}
+          </div>
+        ) : currentDomain ? (
           <CurrentDomainCard
             domain={currentDomain}
             course={currentCourse}
+            fallbackTutorName={tutorName}
             analytics={analytics}
-            onClick={handleOpenCurrentCourse}
+            onClick={() => handleOpenCourse(currentDomain, currentCourse?._id)}
           />
         ) : (
           <div className="rounded-2xl border-2 border-dashed border-slate-200 bg-white p-8 text-center space-y-2">

@@ -149,7 +149,9 @@ export default function AdminQuestionManagerPage() {
   const loadStudentResults = async () => {
     try {
       setLoadingStudentResults(true);
-      const res = await api.get('/adaptive-questions/admin/student-results');
+      const res = await api.get('/adaptive-questions/admin/student-results', {
+        params: { _t: Date.now() }
+      });
       if (res.data?.success) {
         setStudentResultsList(res.data.submissions || []);
         setStudentResultsSummary(res.data.summary || null);
@@ -649,6 +651,7 @@ export default function AdminQuestionManagerPage() {
                 <option value="all">All Tracks</option>
                 <option value="INTERVIEW_ARENA">Interview Arena</option>
                 <option value="MOCK_INTERVIEW">Mock Interview</option>
+                <option value="DAILY_CHALLENGE">Daily Challenge</option>
                 <option value="MODULE_QUESTIONS">Module Questions</option>
               </select>
 
@@ -849,9 +852,10 @@ export default function AdminQuestionManagerPage() {
               <h3 className="text-sm font-black text-slate-900">Student Question Evaluation Ledger</h3>
               <button
                 onClick={loadStudentResults}
-                className="text-xs text-indigo-600 font-bold flex items-center space-x-1 hover:underline"
+                disabled={loadingStudentResults}
+                className="text-xs text-indigo-600 font-bold flex items-center space-x-1 hover:underline disabled:opacity-60"
               >
-                <RefreshCw className="w-3.5 h-3.5" />
+                <RefreshCw className={`w-3.5 h-3.5 ${loadingStudentResults ? 'animate-spin' : ''}`} />
                 <span>Refresh Ledger</span>
               </button>
             </div>
@@ -889,14 +893,20 @@ export default function AdminQuestionManagerPage() {
                     studentResultsList.map((sub) => (
                       <tr key={sub._id} className="hover:bg-slate-50 transition">
                         <td className="py-3 px-4 font-sans font-bold text-slate-900">
-                          <div>{sub.studentId?.name || 'Student'}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{sub.studentId?.email}</div>
+                          <div className={sub.studentRecordFound === false ? 'text-rose-600' : 'text-slate-900'}>
+                            {sub.studentName || sub.studentId?.name || 'Student Record Not Found'}
+                          </div>
+                          {(sub.studentEmail || sub.studentId?.email) ? (
+                            <div className="text-[10px] text-slate-400 font-mono">{sub.studentEmail || sub.studentId?.email}</div>
+                          ) : (sub.rawStudentId || sub.studentId?._id) ? (
+                            <div className="text-[10px] text-slate-400 font-mono">ID: {sub.rawStudentId || sub.studentId?._id}</div>
+                          ) : null}
                         </td>
                         <td className="py-3 px-4 font-sans font-semibold text-slate-700">
-                          {sub.courseId?.title || 'Course'}
+                          {sub.courseId?.title || 'Course Record Not Found'}
                         </td>
                         <td className="py-3 px-4 font-sans max-w-xs truncate">
-                          {sub.questionId?.title || 'Question'}
+                          {sub.questionId?.title || 'Question Record Not Found'}
                         </td>
                         <td className="py-3 px-4">
                           <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 uppercase">
@@ -973,8 +983,12 @@ export default function AdminQuestionManagerPage() {
                 <div key={sub._id} className="p-5 border border-slate-200 rounded-2xl bg-slate-50/50 space-y-3 text-xs">
                   <div className="flex items-center justify-between">
                     <div>
-                      <span className="font-bold text-slate-900 text-sm">{sub.studentId?.name || 'Student'}</span>
-                      <span className="text-slate-400 ml-2">({sub.studentId?.email})</span>
+                      <span className="font-bold text-slate-900 text-sm">
+                        {sub.studentName || sub.studentId?.name || 'Student Record Not Found'}
+                      </span>
+                      {(sub.studentEmail || sub.studentId?.email) && (
+                        <span className="text-slate-400 ml-2">({sub.studentEmail || sub.studentId?.email})</span>
+                      )}
                       <span className="text-slate-500 block font-mono text-[11px] mt-0.5">
                         Question: {sub.questionId?.title || 'Assessment Question'}
                       </span>

@@ -14,7 +14,8 @@ import {
   Smartphone,
   RefreshCw,
   Users,
-  History
+  History,
+  AlertCircle
 } from 'lucide-react';
 
 export default function AdminInquiriesPage() {
@@ -28,6 +29,7 @@ export default function AdminInquiriesPage() {
   const [replyText, setReplyText] = useState('');
   const [replying, setReplying] = useState(false);
   const [feedback, setFeedback] = useState('');
+  const [feedbackType, setFeedbackType] = useState('success');
 
   // Live Visitors state
   const [visitorData, setVisitorData] = useState({ onlineNow: 0, todayVisitors: 0, totalVisitors: 0, visitors: [] });
@@ -77,7 +79,12 @@ export default function AdminInquiriesPage() {
   const handleSelectMessage = async (msg) => {
     setActiveMessage(msg);
     setReplyText(msg.adminReply || '');
-    setFeedback('');
+    if (msg.adminReply && msg.replyEmailSent === false && msg.replyEmailError) {
+      setFeedbackType('error');
+      setFeedback(`Previous email delivery failed: ${msg.replyEmailError}`);
+    } else {
+      setFeedback('');
+    }
 
     // If unread, mark as read
     if (msg.status === 'UNREAD') {
@@ -91,26 +98,42 @@ export default function AdminInquiriesPage() {
     }
   };
 
-  const handleSendReply = async (e) => {
-    e.preventDefault();
-    if (!activeMessage || !replyText.trim()) return;
+  const submitReply = async (textToSend) => {
+    if (!activeMessage || !String(textToSend || '').trim()) return;
 
     setReplying(true);
     setFeedback('');
     try {
       const res = await api.patch(`/contact/admin/messages/${activeMessage._id}`, {
-        adminReply: replyText,
-        status: 'REPLIED'
+        adminReply: String(textToSend).trim()
       });
-      if (res.data.success) {
-        setFeedback(res.data.emailSent ? 'Reply emailed to student and saved!' : (res.data.message || 'Reply saved and inquiry marked as REPLIED!'));
+      if (res.data?.success && res.data?.emailSent) {
+        setFeedbackType('success');
+        setFeedback(res.data.message || 'Reply saved and email sent successfully.');
+        if (res.data.data) setActiveMessage(res.data.data);
+        loadMessages();
+      } else {
+        setFeedbackType('error');
+        setFeedback(res.data?.message || 'Reply saved, but email delivery could not be confirmed.');
+        if (res.data?.data) setActiveMessage(res.data.data);
         loadMessages();
       }
     } catch (err) {
-      setFeedback('Failed to save reply.');
+      const errData = err?.response?.data;
+      setFeedbackType('error');
+      setFeedback(errData?.message || errData?.error || err.message || 'Failed to send reply email.');
+      if (errData?.data) {
+        setActiveMessage(errData.data);
+        loadMessages();
+      }
     } finally {
       setReplying(false);
     }
+  };
+
+  const handleSendReply = async (e) => {
+    e.preventDefault();
+    await submitReply(replyText);
   };
 
   const handleDelete = async (id) => {
@@ -422,9 +445,30 @@ export default function AdminInquiriesPage() {
                 </div>
 
                 {feedback && (
-                  <div className="p-3 rounded-xl bg-white border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
-                    <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
-                    <span>{feedback}</span>
+                  <div className={`p-3 rounded-xl border text-xs flex items-center justify-between gap-3 ${
+                    feedbackType === 'error'
+                      ? 'bg-rose-50 border-rose-200 text-rose-800'
+                      : 'bg-white border-emerald-200 text-emerald-800'
+                  }`}>
+                    <div className="flex items-center gap-2">
+                      {feedbackType === 'error' ? (
+                        <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                      ) : (
+                        <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      )}
+                      <span>{feedback}</span>
+                    </div>
+                    {feedbackType === 'error' && replyText.trim() && (
+                      <button
+                        type="button"
+                        disabled={replying}
+                        onClick={() => submitReply(replyText)}
+                        className="px-3 py-1 rounded-lg bg-white border border-rose-300 text-rose-700 font-bold hover:bg-rose-100 transition shrink-0 flex items-center gap-1 cursor-pointer disabled:opacity-50"
+                      >
+                        <RefreshCw className={`w-3 h-3 ${replying ? 'animate-spin' : ''}`} />
+                        <span>Retry</span>
+                      </button>
+                    )}
                   </div>
                 )}
 

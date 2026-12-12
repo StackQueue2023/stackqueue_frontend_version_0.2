@@ -73,8 +73,10 @@ export default function OutstandingPaymentsDashboard() {
     );
   }
 
-  // Strictly enforce pendingAmount > 0 in frontend as well
-  const rawCourse = (data?.courseOutstanding || []).filter((r) => Number(r.pendingAmount || 0) > 0);
+  // Strictly enforce pendingAmount > 0 and totalPaid === 0 for Course Outstanding (exclude Partially Paid & Paid)
+  const rawCourse = (data?.courseOutstanding || []).filter(
+    (r) => Number(r.pendingAmount || 0) > 0 && Number(r.totalPaid || 0) === 0
+  );
   const rawInternship = (data?.internshipOutstanding || []).filter((r) => Number(r.pendingAmount || 0) > 0);
 
   const filteredCourse = rawCourse.filter((r) => {
@@ -117,7 +119,7 @@ export default function OutstandingPaymentsDashboard() {
       {/* Combined Top Summary Cards */}
       <div className="flex items-center justify-between gap-3">
         <div className="text-xs text-slate-500 font-medium">
-          Showing only unpaid and partially paid records with pending balance greater than ₹0.
+          Showing only unpaid (Total Paid = ₹0) course records with pending balance greater than ₹0. Partially paid &amp; discontinued students are excluded.
         </div>
         <button
           type="button"
@@ -190,7 +192,7 @@ export default function OutstandingPaymentsDashboard() {
                   {filteredCourse.length} Students • ₹{filteredCoursePendingSum.toLocaleString('en-IN')}
                 </span>
               </h3>
-              <p className="text-xs text-slate-500">Course Management students with unpaid or partially paid fees</p>
+              <p className="text-xs text-slate-500">Course Management students with unpaid/pending fees (Total Paid = ₹0)</p>
             </div>
           </div>
 
@@ -210,9 +212,8 @@ export default function OutstandingPaymentsDashboard() {
               onChange={(e) => setCourseStatus(e.target.value)}
               className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white font-semibold focus:outline-none"
             >
-              <option value="ALL">All Statuses</option>
+              <option value="ALL">All Unpaid</option>
               <option value="Unpaid">Unpaid</option>
-              <option value="Partially Paid">Partially Paid</option>
             </select>
             <button
               type="button"
@@ -277,6 +278,9 @@ export default function OutstandingPaymentsDashboard() {
                     <td className="py-3 px-3 font-bold text-slate-900">
                       <div>{r.studentName}</div>
                       <div className="text-[10px] font-normal text-slate-400">{r.email}</div>
+                      {r.collegeName && (
+                        <div className="text-[10px] font-semibold text-purple-700">🏫 {r.collegeName}</div>
+                      )}
                     </td>
                     <td className="py-3 px-3 font-mono text-slate-600">{r.studentId}</td>
                     <td className="py-3 px-3 font-semibold text-slate-800">{r.courseName}</td>
@@ -338,9 +342,8 @@ export default function OutstandingPaymentsDashboard() {
               onChange={(e) => setIntStatus(e.target.value)}
               className="px-3 py-1.5 text-xs border border-slate-200 rounded-xl bg-white font-semibold focus:outline-none"
             >
-              <option value="ALL">All Statuses</option>
+              <option value="ALL">All Unpaid</option>
               <option value="Unpaid">Unpaid</option>
-              <option value="Partially Paid">Partially Paid</option>
             </select>
             <button
               type="button"
@@ -407,6 +410,9 @@ export default function OutstandingPaymentsDashboard() {
                     <td className="py-3 px-3 font-bold text-slate-900">
                       <div>{r.studentName}</div>
                       <div className="text-[10px] font-normal text-slate-400">{r.email}</div>
+                      {r.collegeName && (
+                        <div className="text-[10px] font-semibold text-purple-700">🏫 {r.collegeName}</div>
+                      )}
                     </td>
                     <td className="py-3 px-3 font-mono text-slate-600">{r.studentId}</td>
                     <td className="py-3 px-3 text-slate-700">{r.collegeName}</td>

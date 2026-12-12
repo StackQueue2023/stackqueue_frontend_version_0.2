@@ -28,6 +28,8 @@ export default function FeeManagementDashboard({ showHeader = true }) {
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('ALL'); // 'ALL' | 'Paid' | 'Pending' | 'Partially Paid'
+  const [discontinuedSearch, setDiscontinuedSearch] = useState('');
+  const [discontinuedCourseFilter, setDiscontinuedCourseFilter] = useState('ALL');
   const [triggeringReminders, setTriggeringReminders] = useState(false);
   const [notificationMsg, setNotificationMsg] = useState(null);
 
@@ -93,7 +95,25 @@ export default function FeeManagementDashboard({ showHeader = true }) {
   };
 
   const students = data?.students || [];
+  const discontinuedStudents = data?.discontinuedStudents || [];
   const monthlyReports = data?.monthlyCollectionReport || [];
+
+  const discontinuedCourses = Array.from(
+    new Set(discontinuedStudents.map(d => d.courseName).filter(Boolean))
+  );
+
+  const filteredDiscontinued = discontinuedStudents.filter(d => {
+    if (discontinuedCourseFilter !== 'ALL' && d.courseName !== discontinuedCourseFilter) return false;
+    const q = discontinuedSearch.toLowerCase().trim();
+    if (!q) return true;
+    return (
+      (d.studentName || '').toLowerCase().includes(q) ||
+      (d.studentId || '').toLowerCase().includes(q) ||
+      (d.courseName || '').toLowerCase().includes(q) ||
+      (d.domain || '').toLowerCase().includes(q) ||
+      (d.batchName || '').toLowerCase().includes(q)
+    );
+  });
 
   const filteredStudents = students.filter(st => {
     const q = searchQuery.toLowerCase().trim();
@@ -328,6 +348,11 @@ export default function FeeManagementDashboard({ showHeader = true }) {
                     <div className="text-[11px] text-slate-500 mt-0.5">
                       <span className="font-mono text-blue-800/80">@{st.username}</span> • {st.email}
                     </div>
+                    {st.collegeName && (
+                      <div className="text-[10px] text-purple-700 font-semibold mt-0.5">
+                        🏫 {st.collegeName}
+                      </div>
+                    )}
                   </td>
 
                   <td className="py-3 px-3">
@@ -403,6 +428,113 @@ export default function FeeManagementDashboard({ showHeader = true }) {
                     </div>
                   </td>
                 </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* Discontinued Students Section */}
+      <div className="bg-white rounded-2xl border border-rose-200 shadow-sm overflow-hidden">
+        <div className="p-4 sm:p-5 border-b border-rose-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-rose-50/40">
+          <div>
+            <h3 className="text-sm sm:text-base font-black text-slate-900 flex items-center gap-2">
+              <AlertTriangle className="w-4 h-4 text-rose-600" />
+              <span>Discontinued Students</span>
+              <span className="text-xs font-bold px-2.5 py-0.5 rounded-full bg-rose-100 text-rose-800 border border-rose-200">
+                {filteredDiscontinued.length} Student(s)
+              </span>
+            </h3>
+            <p className="text-xs text-slate-500 mt-0.5">
+              Course enrollments marked Discontinued. Historical payments and module progress are preserved.
+            </p>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                placeholder="Search discontinued student..."
+                value={discontinuedSearch}
+                onChange={(e) => setDiscontinuedSearch(e.target.value)}
+                className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-rose-400"
+              />
+            </div>
+            <select
+              value={discontinuedCourseFilter}
+              onChange={(e) => setDiscontinuedCourseFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl font-semibold focus:outline-none"
+            >
+              <option value="ALL">All Courses</option>
+              {discontinuedCourses.map(c => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </div>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                <th className="py-3 px-4">Student Name</th>
+                <th className="py-3 px-4">Student ID</th>
+                <th className="py-3 px-4">Course Name</th>
+                <th className="py-3 px-4">Domain</th>
+                <th className="py-3 px-4">Batch Name</th>
+                <th className="py-3 px-4 text-right">Total Course Fee</th>
+                <th className="py-3 px-4 text-right">Total Paid</th>
+                <th className="py-3 px-4 text-right">Remaining Balance</th>
+                <th className="py-3 px-4">Discontinued Date</th>
+                <th className="py-3 px-4 text-center">Enrollment Status</th>
+                <th className="py-3 px-4 text-right">History</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-800">
+              {filteredDiscontinued.length === 0 ? (
+                <tr>
+                  <td colSpan="11" className="py-8 text-center text-slate-400 font-medium">
+                    No discontinued course enrollments found.
+                  </td>
+                </tr>
+              ) : (
+                filteredDiscontinued.map((d, idx) => (
+                  <tr key={`${d.userId}-${d.courseId || idx}`} className="hover:bg-rose-50/30 transition">
+                    <td className="py-3 px-4 font-bold text-slate-900">
+                      <div>{d.studentName}</div>
+                      <div className="text-[10px] text-slate-400 font-normal">{d.email}</div>
+                    </td>
+                    <td className="py-3 px-4 font-mono font-bold text-slate-700">{d.studentId}</td>
+                    <td className="py-3 px-4 font-semibold">{d.courseName}</td>
+                    <td className="py-3 px-4 text-slate-600">{d.domain}</td>
+                    <td className="py-3 px-4 text-slate-600">{d.batchName}</td>
+                    <td className="py-3 px-4 text-right font-mono font-bold">₹{Number(d.totalCourseFee || 0).toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-emerald-700">₹{Number(d.totalPaid || 0).toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4 text-right font-mono font-bold text-amber-700">₹{Number(d.remainingBalance || 0).toLocaleString('en-IN')}</td>
+                    <td className="py-3 px-4 text-slate-600">
+                      {d.discontinuedDate ? new Date(d.discontinuedDate).toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' }) : '—'}
+                    </td>
+                    <td className="py-3 px-4 text-center">
+                      <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-100 text-rose-800 border border-rose-200">
+                        {d.enrollmentStatus || 'Discontinued'}
+                      </span>
+                    </td>
+                    <td className="py-3 px-4 text-right">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setSelectedStudentIdForHistory(d.userId || d.studentId);
+                          setHistoryModalOpen(true);
+                        }}
+                        className="px-2.5 py-1 text-xs font-bold text-blue-800 bg-white hover:bg-slate-50 border border-blue-200 rounded-lg inline-flex items-center space-x-1 cursor-pointer"
+                      >
+                        <Eye className="w-3 h-3" />
+                        <span>History</span>
+                      </button>
+                    </td>
+                  </tr>
+                ))
               )}
             </tbody>
           </table>

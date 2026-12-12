@@ -40,6 +40,10 @@ export default function AdminLmsManagementPage() {
   const [students, setStudents] = useState(cachedStudents?.data || []);
   const [tutors, setTutors] = useState([]);
   const [courses, setCourses] = useState(cachedCourses?.data || []);
+  const [colleges, setColleges] = useState([]);
+  const [showAddCollegeForm, setShowAddCollegeForm] = useState(false);
+  const [newCollegeForm, setNewCollegeForm] = useState({ name: '', code: '', city: '' });
+  const [savingCollege, setSavingCollege] = useState(false);
   const [batches, setBatches] = useState(() => {
     const raw = cachedBatches?.data || [];
     return raw.filter(b => !b.collegeId && b.batchType !== 'COLLEGE_TRAINING');
@@ -83,6 +87,8 @@ export default function AdminLmsManagementPage() {
     courseId: '',
     tutorId: '',
     learningMode: 'ONLINE',
+    studentCollegeId: '',
+    collegeName: '',
     feePaymentStatus: 'Pending',
     courseStatus: 'Active',
     feePlanId: ''
@@ -97,6 +103,8 @@ export default function AdminLmsManagementPage() {
     password: '',
     courseId: '',
     tutorId: '',
+    studentCollegeId: '',
+    collegeName: '',
     learningMode: 'ONLINE',
     batchId: '',
     phone: '',
@@ -223,12 +231,13 @@ export default function AdminLmsManagementPage() {
   const loadAllData = async () => {
     try {
       // Parallelize all independent API requests
-      const [stuRes, attRes, batchRes, usersRes, courseRes] = await Promise.allSettled([
+      const [stuRes, attRes, batchRes, usersRes, courseRes, colRes] = await Promise.allSettled([
         api.get('/lms/admin/students'),
         api.get('/lms/admin/attendance-report'),
         api.get('/admin/batches?batchType=LMS'),
         api.get('/admin/users?role=trainer'),
-        api.get('/lms/courses')
+        api.get('/lms/courses'),
+        api.get('/admin/colleges')
       ]);
 
       if (stuRes.status === 'fulfilled' && stuRes.value?.data?.success) {
@@ -257,6 +266,10 @@ export default function AdminLmsManagementPage() {
         setCourses(courseRes.value.data.data);
       } else {
         setCourses([]);
+      }
+
+      if (colRes.status === 'fulfilled' && colRes.value?.data?.success && Array.isArray(colRes.value.data.data)) {
+        setColleges(colRes.value.data.data);
       }
 
       loadDirectoryFilterOptions();
@@ -340,6 +353,8 @@ export default function AdminLmsManagementPage() {
       username: uName,
       name: sName,
       email: sEmail,
+      studentCollegeId: student.studentCollegeId?._id || student.studentCollegeId || prev.studentCollegeId || '',
+      collegeName: student.collegeName || student.studentCollegeId?.name || prev.collegeName || '',
       isExistingStudent: true,
       password: 'NOT_REQUIRED'
     }));
@@ -372,6 +387,8 @@ export default function AdminLmsManagementPage() {
           username: data.username || prev.username,
           name: data.name || prev.name,
           email: data.email || prev.email,
+          studentCollegeId: data.studentCollegeId || prev.studentCollegeId || '',
+          collegeName: data.collegeName || prev.collegeName || '',
           isExistingStudent: true,
           password: 'NOT_REQUIRED'
         }));
@@ -940,9 +957,41 @@ export default function AdminLmsManagementPage() {
     }
   };
 
+  const handleQuickCreateCollege = async (targetMode = 'provision') => {
+    const name = newCollegeForm.name.trim();
+    const code = newCollegeForm.code.trim().toUpperCase();
+    const city = newCollegeForm.city.trim();
+    if (!name || !code || !city) {
+      setFeedback({ type: 'error', message: 'College Name, Code, and City are required.' });
+      return;
+    }
+    setSavingCollege(true);
+    try {
+      const res = await api.post('/admin/colleges', { name, code, city, isActive: true });
+      if (res.data?.success && res.data.data) {
+        const created = res.data.data;
+        setColleges(prev => [...prev, created]);
+        if (targetMode === 'edit') {
+          setEditStudentForm(prev => ({ ...prev, studentCollegeId: created._id, collegeName: created.name }));
+        } else {
+          setStudentForm(prev => ({ ...prev, studentCollegeId: created._id, collegeName: created.name }));
+        }
+        setNewCollegeForm({ name: '', code: '', city: '' });
+        setShowAddCollegeForm(false);
+        setFeedback({ type: 'success', message: `College "${created.name}" added.` });
+      }
+    } catch (err) {
+      setFeedback({ type: 'error', message: err.response?.data?.message || 'Failed to add college.' });
+    } finally {
+      setSavingCollege(false);
+    }
+  };
+
   // Open Edit Student Modal
   const openEditStudentModal = (st) => {
     const u = st.userId || {};
+    const matchedColId = st.studentCollegeId?._id || st.studentCollegeId ||
+      (st.collegeName ? (colleges.find(c => c.name?.toLowerCase() === st.collegeName.toLowerCase())?._id || '') : '');
     setEditTargetStudent(st);
     setEditStudentForm({
       studentId: st.studentId || u.studentId || '',
@@ -954,6 +1003,8 @@ export default function AdminLmsManagementPage() {
       courseId: st.enrolledCourseId?._id || st.enrolledCourseId || '',
       tutorId: st.assignedTutorId?._id || st.assignedTutorId || '',
       learningMode: st.learningMode || 'ONLINE',
+      studentCollegeId: matchedColId,
+      collegeName: st.collegeName || st.studentCollegeId?.name || '',
       feePaymentStatus: st.feePaymentStatus || 'Pending',
       courseStatus: st.courseStatus || 'Active',
       feePlanId: st.feePlanId || ''
@@ -1559,6 +1610,86 @@ export default function AdminLmsManagementPage() {
                 </div>
               </div>
 
+              {/* Mandatory College Name (Student-level) */}
+              <div className="space-y-1.5 bg-white p-3 rounded-2xl border border-slate-200">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-slate-800">
+                    College Name <span className="text-red-500">*</span>
+                  </label>
+                  {!studentForm.isExistingStudent && (
+                    <button
+                      type="button"
+                      onClick={() => setShowAddCollegeForm((v) => !v)}
+                      className="text-[11px] font-bold text-purple-700 hover:text-purple-900 cursor-pointer"
+                    >
+                      {showAddCollegeForm ? 'Cancel' : '+ Add New College'}
+                    </button>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  list="lms-college-options"
+                  required={!studentForm.isExistingStudent}
+                  disabled={studentForm.isExistingStudent}
+                  placeholder={studentForm.isExistingStudent ? (studentForm.collegeName || 'Existing College') : 'Type or select College Name *'}
+                  value={studentForm.collegeName || ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const matched = colleges.find(c => c.name?.toLowerCase() === val.trim().toLowerCase());
+                    setStudentForm({
+                      ...studentForm,
+                      collegeName: val,
+                      studentCollegeId: matched?._id || ''
+                    });
+                  }}
+                  className={`w-full text-xs font-semibold border rounded-xl px-3 py-2 focus:ring-2 focus:ring-purple-500 focus:outline-none ${studentForm.isExistingStudent ? 'bg-slate-50 text-slate-600 border-blue-200 cursor-not-allowed' : 'bg-white border-slate-300 text-slate-800'}`}
+                />
+                <datalist id="lms-college-options">
+                  {Array.from(new Set([
+                    ...colleges.map(c => c.name).filter(Boolean),
+                    ...students.map(s => s.collegeName).filter(Boolean)
+                  ])).map((name) => (
+                    <option key={name} value={name} />
+                  ))}
+                </datalist>
+
+                {showAddCollegeForm && !studentForm.isExistingStudent && (
+                  <div className="mt-2 p-2.5 bg-purple-50/60 border border-purple-200 rounded-xl space-y-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                      <input
+                        type="text"
+                        placeholder="College Name *"
+                        value={newCollegeForm.name}
+                        onChange={(e) => setNewCollegeForm({ ...newCollegeForm, name: e.target.value })}
+                        className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+                      />
+                      <input
+                        type="text"
+                        placeholder="Code (e.g. KIT) *"
+                        value={newCollegeForm.code}
+                        onChange={(e) => setNewCollegeForm({ ...newCollegeForm, code: e.target.value.toUpperCase() })}
+                        className="text-xs font-mono bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 uppercase"
+                      />
+                      <input
+                        type="text"
+                        placeholder="City *"
+                        value={newCollegeForm.city}
+                        onChange={(e) => setNewCollegeForm({ ...newCollegeForm, city: e.target.value })}
+                        className="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5"
+                      />
+                    </div>
+                    <button
+                      type="button"
+                      disabled={savingCollege}
+                      onClick={() => handleQuickCreateCollege('provision')}
+                      className="px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white text-[11px] font-bold rounded-lg cursor-pointer"
+                    >
+                      {savingCollege ? 'Adding...' : 'Save College'}
+                    </button>
+                  </div>
+                )}
+              </div>
+
               {!studentForm.isExistingStudent && (
                 <div className="grid grid-cols-2 gap-3">
                   <div className="space-y-1">
@@ -2013,6 +2144,11 @@ export default function AdminLmsManagementPage() {
                           <div className="text-[11px] text-slate-500 mt-0.5">
                             <span className="font-mono text-blue-800/80">@{u.username || 'username'}</span> • {u.email}
                           </div>
+                          {st.collegeName && (
+                            <div className="text-[10px] text-purple-700 font-semibold mt-0.5">
+                              🏫 {st.collegeName}
+                            </div>
+                          )}
                         </td>
 
                         <td className="py-2.5 px-3">
@@ -3397,6 +3533,27 @@ export default function AdminLmsManagementPage() {
                     <option value="OFFLINE">OFFLINE Mode</option>
                   </select>
                 </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-bold text-slate-800">College Name <span className="text-red-500">*</span></label>
+                <input
+                  type="text"
+                  list="lms-college-options"
+                  required
+                  placeholder="Type or select College Name *"
+                  value={editStudentForm.collegeName || ''}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    const matched = colleges.find(c => c.name?.toLowerCase() === val.trim().toLowerCase());
+                    setEditStudentForm({
+                      ...editStudentForm,
+                      collegeName: val,
+                      studentCollegeId: matched?._id || ''
+                    });
+                  }}
+                  className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-3">

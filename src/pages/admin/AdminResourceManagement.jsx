@@ -3897,7 +3897,6 @@ export default function AdminResourceManagement({
               {/* Header (hidden when embedded inside Domain Management) */}
               {!embedded && (
               <div className="bg-white relative overflow-hidden rounded-3xl border border-purple-200/80 p-6 sm:p-8 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-5">
-                <div className="bg-white absolute -right-10 -bottom-10 w-72 h-72 rounded-full blur-3xl pointer-events-none" />
                 <div className="relative z-10 space-y-2">
                   <div className="flex flex-wrap items-center gap-2 mb-2">
                     <Link
@@ -3930,24 +3929,15 @@ export default function AdminResourceManagement({
                   </p>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-center">
+                <div className="relative z-10 flex flex-wrap items-center gap-3 shrink-0 self-start sm:self-center">
                   {effectiveFixedType === 'internship' && (
-                    <>
-                      <Link
-                        to="/admin/internship-records"
-                        className="bg-white hover:bg-purple-50 text-purple-700 font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-sm hover:shadow-md transition flex items-center gap-2 cursor-pointer border border-purple-200"
-                      >
-                        <BarChart3 className="w-4 h-4 stroke-[2.5]" />
-                        <span>Internship Records</span>
-                      </Link>
-                      <button
-                        onClick={() => setInternshipStudentModalOpen(true)}
-                        className="bg-white hover:bg-emerald-50 text-emerald-700 font-bold text-xs sm:text-sm px-5 py-3 rounded-2xl shadow-sm hover:shadow-md transition flex items-center gap-2 cursor-pointer border border-emerald-500"
-                      >
-                        <FileSpreadsheet className="w-4 h-4 stroke-[2.5]" />
-                        <span>Internship Students Add</span>
-                      </button>
-                    </>
+                    <Link
+                      to="/admin/internship-records"
+                      className="bg-[#F3E8FF] hover:bg-[#E9D5FF] !text-[#6B21A8] font-black text-xs sm:text-sm px-5 py-3 rounded-2xl transition flex items-center gap-2 cursor-pointer border-2 border-[#9333EA]"
+                    >
+                      <BarChart3 className="w-4 h-4 stroke-[2.5]" />
+                      <span>Internship Records</span>
+                    </Link>
                   )}
 
                   {effectiveFixedType !== 'internship' && (
@@ -4025,6 +4015,14 @@ export default function AdminResourceManagement({
                   <div className="text-xs font-bold text-slate-500 bg-white border border-slate-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
                     <span>Modules:</span>
                     <strong className="text-purple-700 font-mono font-black">{((overallQuestionStats?.counts?.totalCourses ?? data.courses?.length ?? 0) === 0) ? 0 : (overallQuestionStats?.counts?.totalModules ?? 0)}</strong>
+                  </div>
+                  <div className="text-xs font-bold text-slate-500 bg-white border border-slate-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <span>Daily Challenge:</span>
+                    <strong className="text-indigo-700 font-mono font-black">{overallQuestionStats?.counts?.dailyChallenge ?? 0}</strong>
+                  </div>
+                  <div className="text-xs font-bold text-slate-500 bg-white border border-slate-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
+                    <span>Module Questions:</span>
+                    <strong className="text-indigo-700 font-mono font-black">{overallQuestionStats?.counts?.moduleQuestions ?? 0}</strong>
                   </div>
                   <div className="text-xs font-bold text-purple-900 bg-white border border-purple-200/80 px-3 py-1.5 rounded-xl flex items-center gap-1.5">
                     <Sparkles className="w-3.5 h-3.5 text-purple-600" />

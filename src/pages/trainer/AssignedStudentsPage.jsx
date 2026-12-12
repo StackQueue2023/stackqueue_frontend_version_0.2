@@ -1,18 +1,24 @@
 import React, { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import {
   Users, CheckCircle2, BookOpen, Lock, Unlock, X, AlertCircle,
   Layers, GraduationCap, Sparkles, ChevronRight, User, ShieldCheck,
-  Search, RefreshCw
+  Search, RefreshCw, ArrowLeft
 } from 'lucide-react';
 
 export default function AssignedStudentsPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
   const [loading, setLoading] = useState(true);
+  const [courses, setCourses] = useState([]);
+  const selectedCourseId = searchParams.get('courseId') || null;
+  const setSelectedCourseId = (cid) => {
+    if (cid) setSearchParams({ courseId: cid });
+    else setSearchParams({});
+  };
   const [batches, setBatches] = useState([]);
-  const [individualStudents, setIndividualStudents] = useState([]);
   const [allStudents, setAllStudents] = useState([]);
   const [searchTerm, setSearchTerm] = useState('');
-  const [activeTab, setActiveTab] = useState('ALL'); // 'ALL' | 'BATCHES' | 'INDIVIDUAL'
 
   // Batch Shared Syllabus Modal state
   const [selectedBatch, setSelectedBatch] = useState(null);
@@ -35,35 +41,62 @@ export default function AssignedStudentsPage() {
       if (res.data.success) {
         const rawData = res.data;
         const studentsList = Array.isArray(rawData.data) ? rawData.data : [];
+        let coursesList = Array.isArray(rawData.courses) ? rawData.courses : [];
+
+        // Fallback: if backend hasn't been restarted yet, derive course boxes from studentsList
+        if (coursesList.length === 0 && studentsList.length > 0) {
+          const map = new Map();
+          studentsList.forEach((st) => {
+            const cObj = st.enrolledCourseId;
+            const cid = String(cObj?._id || cObj || st.courseTitle || 'general');
+            const cname = cObj?.title || st.courseTitle || 'Assigned Course';
+            if (!map.has(cid)) {
+              map.set(cid, {
+                courseId: cid,
+                courseName: cname,
+                category: cObj?.category || '',
+                status: 'Active',
+                students: []
+              });
+            }
+            const totalMod = st.progress?.totalModules || 0;
+            const compMod = st.progress?.completedModules || 0;
+            const pct = st.progress?.progressPercent || 0;
+            map.get(cid).students.push({
+              _id: `${st._id}_${cid}`,
+              profileId: st._id,
+              userId: st.userId,
+              studentName: st.userId?.name || 'Student',
+              studentId: st.studentId || st.userId?.studentId || '—',
+              username: st.userId?.username || '—',
+              email: st.userId?.email || '—',
+              collegeName: st.collegeName || st.studentCollegeId?.name || '—',
+              batchName: st.actualBatchName || st.batchId?.name || 'Individual Assignment',
+              hasBatch: Boolean(st.hasBatch || st.batchId?.name),
+              courseId: cid,
+              courseName: cname,
+              courseProgress: pct,
+              completedModules: compMod,
+              pendingModules: Math.max(0, totalMod - compMod),
+              totalModules: totalMod,
+              attendancePercentage: st.attendancePercentage ?? 0,
+              learningStatus: totalMod > 0 && compMod >= totalMod ? 'Completed' : compMod > 0 ? 'In Progress' : 'Not Started',
+              progress: st.progress
+            });
+          });
+          coursesList = Array.from(map.values()).map(c => ({
+            ...c,
+            assignedStudentCount: c.students.length
+          }));
+        }
+
         setAllStudents(studentsList);
+        setCourses(coursesList);
 
         if (Array.isArray(rawData.batches) && rawData.batches.length > 0) {
           setBatches(rawData.batches);
         } else {
-          // Derive batches from students list if batches array empty
-          const batchMap = new Map();
-          studentsList.forEach(st => {
-            if (st.batchId && (st.batchId._id || st.batchId.name)) {
-              const bId = st.batchId._id?.toString() || st.batchId.name;
-              if (!batchMap.has(bId)) {
-                batchMap.set(bId, {
-                  _id: st.batchId._id || bId,
-                  name: st.batchId.name || 'Batch',
-                  code: st.batchId.code || '',
-                  course: st.enrolledCourseId,
-                  students: []
-                });
-              }
-              batchMap.get(bId).students.push(st);
-            }
-          });
-          setBatches(Array.from(batchMap.values()));
-        }
-
-        if (Array.isArray(rawData.individualStudents)) {
-          setIndividualStudents(rawData.individualStudents);
-        } else {
-          setIndividualStudents(studentsList.filter(s => !s.batchId || !s.batchId.name));
+          setBatches([]);
         }
       }
     } catch (err) {
@@ -140,7 +173,8 @@ export default function AssignedStudentsPage() {
     setStudentStatusMessage(null);
     try {
       const studentUserId = student.userId?._id || student.userId;
-      const res = await api.get(`/tutor/domain/student-modules/${studentUserId}`);
+      const courseQuery = student.courseId ? `?courseId=${encodeURIComponent(student.courseId)}` : '';
+      const res = await api.get(`/tutor/domain/student-modules/${studentUserId}${courseQuery}`);
       if (res.data.success) {
         setStudentModules(res.data.data.modules || []);
       }
@@ -186,391 +220,266 @@ export default function AssignedStudentsPage() {
     }
   };
 
-  // Filter students based on search
-  const filterStudent = (st) => {
+  const selectedCourse = selectedCourseId
+    ? (courses.find(c => c.courseId === selectedCourseId) || null)
+    : null;
+
+  // Filter students based on search within the selected course
+  const filterCourseStudent = (st) => {
     if (!searchTerm.trim()) return true;
     const q = searchTerm.toLowerCase();
-    const name = (st.userId?.name || '').toLowerCase();
-    const email = (st.userId?.email || '').toLowerCase();
-    const studentId = (st.studentId || st.userId?.studentId || '').toLowerCase();
-    const course = (st.courseTitle || st.enrolledCourseId?.title || '').toLowerCase();
-    const batchName = (st.actualBatchName || st.batchId?.name || '').toLowerCase();
-    return name.includes(q) || email.includes(q) || studentId.includes(q) || course.includes(q) || batchName.includes(q);
+    return (
+      (st.studentName || '').toLowerCase().includes(q) ||
+      (st.studentId || '').toLowerCase().includes(q) ||
+      (st.username || '').toLowerCase().includes(q) ||
+      (st.email || '').toLowerCase().includes(q) ||
+      (st.collegeName || '').toLowerCase().includes(q) ||
+      (st.batchName || '').toLowerCase().includes(q)
+    );
   };
+
+  const selectedCourseStudents = (selectedCourse?.students || []).filter(filterCourseStudent);
+  const uniqueTotalStudents = new Set(
+    courses.flatMap(c => (c.students || []).map(s => String(s.userId?._id || s.userId)))
+  ).size;
 
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center min-h-[60vh] space-y-3">
         <div className="w-10 h-10 border-4 border-purple-600 border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-xs font-bold text-slate-500">Loading Assigned Students & Cohorts...</p>
+        <p className="text-xs font-bold text-slate-500">Loading Assigned Courses &amp; Students...</p>
       </div>
     );
   }
 
   return (
-    <div className="space-y-6 pb-12 max-w-6xl mx-auto px-2 sm:px-4">
-      {/* ────────────────────────────────────────────────────────── */}
+    <div className="space-y-6 pb-12 max-w-7xl mx-auto px-2 sm:px-4">
       {/* HEADER BANNER */}
-      {/* ────────────────────────────────────────────────────────── */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-6 md:p-8 flex flex-col md:flex-row items-start md:items-center justify-between gap-6 shadow-sm">
         <div className="space-y-1.5">
           <div className="flex items-center space-x-2 text-blue-800 font-bold text-xs uppercase tracking-wider font-mono">
             <GraduationCap className="w-4 h-4 text-blue-800" />
-            <span>Tutor Command Center &bull; Assigned Students Roster</span>
+            <span>Tutor Command Center &bull; Course-Wise Assigned Students</span>
           </div>
           <h1 className="text-2xl md:text-3xl font-black text-slate-900 tracking-tight">
-            Assigned Cohorts & Students
+            Assigned Courses &amp; Students
           </h1>
           <p className="text-xs md:text-sm text-slate-600 max-w-2xl leading-relaxed">
-            Manage your assigned training batches with <strong>one common shared syllabus</strong>, and guide self-paced <strong>individual students</strong> without batch conflicts.
+            Select a course card below to view your assigned students, track course-specific module progress &amp; attendance, and update module completions.
           </p>
         </div>
 
         <div className="flex items-center gap-3 shrink-0">
           <div className="bg-white border border-slate-200/90 px-4 py-2.5 rounded-2xl text-center shadow-xs">
-            <span className="text-[10px] text-slate-500 block uppercase font-mono font-bold">Batches</span>
-            <span className="text-lg font-black text-blue-800">{batches.length}</span>
+            <span className="text-[10px] text-slate-500 block uppercase font-mono font-bold">Courses</span>
+            <span className="text-lg font-black text-purple-700">{courses.length}</span>
           </div>
           <div className="bg-white border border-slate-200/90 px-4 py-2.5 rounded-2xl text-center shadow-xs">
-            <span className="text-[10px] text-slate-500 block uppercase font-mono font-bold">Total Students</span>
-            <span className="text-lg font-black text-slate-900">{allStudents.length}</span>
+            <span className="text-[10px] text-slate-500 block uppercase font-mono font-bold">Unique Students</span>
+            <span className="text-lg font-black text-slate-900">{uniqueTotalStudents || allStudents.length}</span>
           </div>
-        </div>
-      </div>
-
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* SEARCH AND VIEW FILTERS */}
-      {/* ────────────────────────────────────────────────────────── */}
-      <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-        {/* Search */}
-        <div className="relative flex-1 max-w-md">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-          <input
-            type="text"
-            value={searchTerm}
-            onChange={e => setSearchTerm(e.target.value)}
-            placeholder="Search student, ID, email, course, or batch..."
-            className="w-full bg-white border border-slate-200 rounded-2xl pl-10 pr-4 py-2 text-xs text-slate-900 focus:outline-none focus:border-purple-500 shadow-2xs font-medium"
-          />
-          {searchTerm && (
-            <button
-              onClick={() => setSearchTerm('')}
-              className="absolute right-3 top-2.5 text-slate-400 hover:text-slate-600"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
-          )}
-        </div>
-
-        {/* Tab Filters */}
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-2xl border border-slate-200 text-xs font-bold">
           <button
-            onClick={() => setActiveTab('ALL')}
-            className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${ activeTab === 'ALL' ? 'bg-white text-blue-800 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900' }`}
+            type="button"
+            onClick={loadData}
+            className="p-2.5 bg-white hover:bg-slate-50 border border-slate-200 rounded-2xl text-slate-700 cursor-pointer shadow-xs"
+            title="Refresh Courses & Students"
           >
-            All Students ({allStudents.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('BATCHES')}
-            className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${ activeTab === 'BATCHES' ? 'bg-white text-blue-800 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900' }`}
-          >
-            Batches ({batches.length})
-          </button>
-          <button
-            onClick={() => setActiveTab('INDIVIDUAL')}
-            className={`px-3 py-1.5 rounded-xl transition cursor-pointer ${ activeTab === 'INDIVIDUAL' ? 'bg-white text-blue-800 shadow-2xs font-black' : 'text-slate-600 hover:text-slate-900' }`}
-          >
-            Individual Track ({individualStudents.length})
+            <RefreshCw className="w-4 h-4" />
           </button>
         </div>
       </div>
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* SECTION 1: ASSIGNED TRAINING BATCHES (COMMON SYLLABUS) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      {(activeTab === 'ALL' || activeTab === 'BATCHES') && (
-        <div className="space-y-4">
-          <div className="flex items-center justify-between border-b border-blue-200 pb-2">
-            <div className="flex items-center space-x-2">
-              <Layers className="w-4 h-4 text-blue-800" />
-              <h2 className="text-base font-black text-slate-900 uppercase tracking-wide">
-                Assigned Batches Cohorts
-              </h2>
-              <span className="px-2 py-0.5 rounded-full bg-white text-purple-800 text-[11px] font-mono font-bold">
-                {batches.length} Batch(es)
-              </span>
-            </div>
-            <span className="text-[11px] text-slate-500 font-medium">
-              Common Syllabus &bull; Updates apply to the whole cohort
-            </span>
+      {/* COURSE CARDS VIEW (shown only when no course is selected) */}
+      {!selectedCourse && (
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xs font-black uppercase tracking-widest text-slate-500 flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-purple-600" />
+            <span>Your Assigned Courses ({courses.length})</span>
+          </h2>
+          <span className="text-[11px] text-slate-400 font-semibold">Click a course card to open its students</span>
+        </div>
+
+        {courses.length === 0 ? (
+          <div className="bg-white border border-slate-200 rounded-3xl p-10 text-center space-y-2">
+            <BookOpen className="w-9 h-9 text-slate-300 mx-auto" />
+            <p className="text-sm font-bold text-slate-700">No Courses Assigned Yet</p>
+            <p className="text-xs text-slate-500">Courses with students assigned to you by the admin will appear here.</p>
           </div>
-
-          {batches.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
-              <Layers className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-bold text-slate-700">No Batches Currently Assigned</p>
-              <p className="text-[11px] text-slate-500">Batches assigned to you by admin will appear here.</p>
-            </div>
-          ) : (
-            <div className="space-y-6">
-              {batches.map((batch) => {
-                const batchStudentsList = (batch.students || []).filter(filterStudent);
-                const courseName = batch.course?.title || 'Course';
-
-                return (
-                  <div
-                    key={batch._id}
-                    className="bg-white border border-slate-200 rounded-3xl overflow-hidden shadow-xs hover:border-slate-200/80 transition"
-                  >
-                    {/* Batch Top Header Bar */}
-                    <div className="bg-white p-5 border-b border-blue-200 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                      <div className="space-y-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <span className="bg-white px-2.5 py-0.5 rounded-md text-blue-800 font-mono font-black text-[11px] tracking-wide border border-[#9333EA]">
-                            {batch.code || 'BATCH'}
-                          </span>
-                          <span className="px-2.5 py-0.5 rounded-md bg-white text-purple-800 border border-blue-200 font-bold text-[11px] uppercase tracking-wider font-mono">
-                            {courseName}
-                          </span>
-                          {batch.department && (
-                            <span className="px-2 py-0.5 rounded-md bg-white text-slate-700 border border-blue-200 text-[11px] font-semibold">
-                              {batch.department}
-                            </span>
-                          )}
-                          {batch.academicYear && (
-                            <span className="px-2 py-0.5 rounded-md bg-white text-slate-700 border border-blue-200 text-[11px] font-semibold">
-                              {batch.academicYear}
-                            </span>
-                          )}
-                        </div>
-                        <h3 className="text-lg font-black text-slate-900 flex items-center gap-2 pt-0.5">
-                          <span>{batch.name}</span>
-                          <span className="text-xs font-medium text-slate-500 font-mono">
-                            ({batch.studentCount || (batch.students?.length || 0)} Students Enrolled)
-                          </span>
-                        </h3>
-                      </div>
-
-                      {/* Manage Batch Syllabus Button */}
-                      <button
-                        onClick={() => openBatchModal(batch)}
-                        className="bg-white px-4 py-2 text-blue-800 rounded-xl text-xs font-bold flex items-center space-x-2 transition shadow-md shadow-purple-500/20 cursor-pointer shrink-0 border border-[#9333EA]"
-                      >
-                        <BookOpen className="w-4 h-4" />
-                        <span>Manage Batch Common Syllabus</span>
-                      </button>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+            {courses.map((course) => {
+              return (
+                <button
+                  key={course.courseId}
+                  type="button"
+                  onClick={() => setSelectedCourseId(course.courseId)}
+                  className="text-left rounded-3xl p-5 border-2 transition-all cursor-pointer flex flex-col justify-between gap-4 shadow-xs bg-white border-slate-200 hover:border-purple-400 hover:shadow-md"
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="w-11 h-11 rounded-2xl bg-purple-100 text-purple-700 border border-purple-200 flex items-center justify-center shrink-0">
+                      <BookOpen className="w-5 h-5" />
                     </div>
-
-                    {/* Batch Students Roster Cards */}
-                    <div className="p-5">
-                      {batchStudentsList.length === 0 ? (
-                        <div className="p-6 text-center text-slate-400 font-medium text-xs">
-                          {searchTerm ? 'No students in this batch match your search filter.' : 'No students currently enrolled in this batch.'}
-                        </div>
-                      ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                          {batchStudentsList.map((st) => (
-                            <div
-                              key={st._id}
-                              className="bg-white border border-slate-200 rounded-2xl p-4 flex flex-col justify-between space-y-3 hover:bg-white hover:border-slate-200 transition shadow-2xs"
-                            >
-                              <div className="space-y-2.5">
-                                <div className="flex items-start justify-between gap-2">
-                                  <div className="flex items-center space-x-2.5">
-                                    <div className="bg-blue-50 w-9 h-9 rounded-xl flex items-center justify-center font-bold text-xs text-blue-800 shadow-2xs border border-[#9333EA]">
-                                      {st.userId?.name?.charAt(0) || 'S'}
-                                    </div>
-                                    <div className="min-w-0">
-                                      <h4 className="text-xs font-bold text-slate-900 truncate">
-                                        {st.userId?.name || 'Student'}
-                                      </h4>
-                                      <p className="text-[11px] text-slate-500 font-mono truncate">
-                                        {st.userId?.email}
-                                      </p>
-                                    </div>
-                                  </div>
-
-                                  <span className="px-1.5 py-0.5 rounded bg-white text-blue-800 border border-blue-200 text-[10px] font-mono font-bold shrink-0">
-                                    {st.studentId || st.userId?.studentId || 'ID'}
-                                  </span>
-                                </div>
-
-                                {/* Actual Batch & Course Association */}
-                                <div className="space-y-1 text-[11px] bg-blue-50 p-2 rounded-xl border border-blue-200">
-                                  <div className="flex items-center justify-between text-slate-600">
-                                    <span className="font-semibold text-slate-500">Batch:</span>
-                                    <span className="font-bold text-purple-800 font-mono">
-                                      {st.actualBatchName || batch.name}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center justify-between text-slate-600">
-                                    <span className="font-semibold text-slate-500">Course:</span>
-                                    <span className="font-bold text-indigo-700">
-                                      {st.courseTitle || courseName}
-                                    </span>
-                                  </div>
-                                  <div className="flex items-center justify-between text-slate-600">
-                                    <span className="font-semibold text-slate-500">Tutor:</span>
-                                    <span className="font-medium text-slate-800">
-                                      {st.assignedTutorName}
-                                    </span>
-                                  </div>
-                                </div>
-
-                                {/* Syllabus Progress Bar */}
-                                <div className="space-y-1">
-                                  <div className="flex items-center justify-between text-[10px] text-slate-600 font-mono font-semibold">
-                                    <span>Modules Progress:</span>
-                                    <span className="text-blue-800 font-bold">
-                                      {st.progress?.completedModules || 0}/{st.progress?.totalModules || 0} ({st.progress?.progressPercent || 0}%)
-                                    </span>
-                                  </div>
-                                  <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                                    <div
-                                      className="bg-sq-gradient h-full rounded-full transition-all duration-300"
-                                      style={{ width: `${st.progress?.progressPercent || 0}%` }}
-                                    ></div>
-                                  </div>
-                                </div>
-                              </div>
-
-                              {/* Footer Action */}
-                              <div className="pt-2 border-t border-blue-200 flex items-center justify-between text-[11px]">
-                                <span className="font-mono text-slate-500 text-[10px]">
-                                  XP: <strong className="text-amber-700">{st.totalXp || 0}</strong>
-                                </span>
-                                <button
-                                  onClick={() => openStudentModal(st)}
-                                  className="text-blue-800 hover:text-purple-800 font-bold text-[11px] flex items-center space-x-1 cursor-pointer"
-                                >
-                                  <span>View Modules</span>
-                                  <ChevronRight className="w-3 h-3" />
-                                </button>
-                              </div>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
+                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-emerald-50 text-emerald-700 border border-emerald-200">
+                      {course.status || 'Active'}
+                    </span>
                   </div>
-                );
-              })}
-            </div>
-          )}
-        </div>
+
+                  <div className="space-y-1">
+                    <h3 className="text-base font-black text-slate-900 line-clamp-1">
+                      {course.courseName}
+                    </h3>
+                    {course.category && (
+                      <p className="text-[11px] font-semibold text-slate-500">{course.category}</p>
+                    )}
+                  </div>
+
+                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between text-xs">
+                    <span className="font-bold text-slate-700 flex items-center gap-1.5">
+                      <Users className="w-4 h-4 text-purple-600" />
+                      <span>{course.assignedStudentCount} Student{course.assignedStudentCount === 1 ? '' : 's'}</span>
+                    </span>
+                    <span className="text-[11px] font-bold text-purple-700 flex items-center gap-1">
+                      <span>View Students</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </div>
       )}
 
-      {/* ────────────────────────────────────────────────────────── */}
-      {/* SECTION 2: INDIVIDUAL STUDENTS (NO BATCH ASSIGNED) */}
-      {/* ────────────────────────────────────────────────────────── */}
-      {(activeTab === 'ALL' || activeTab === 'INDIVIDUAL') && (
-        <div className="space-y-4 pt-4">
-          <div className="flex items-center justify-between border-b border-blue-200 pb-2">
-            <div className="flex items-center space-x-2">
-              <User className="w-4 h-4 text-violet-600" />
-              <h2 className="text-base font-black text-slate-900 uppercase tracking-wide">
-                Individual Students (No Batch Assigned)
-              </h2>
-              <span className="px-2 py-0.5 rounded-full bg-white text-violet-800 text-[11px] font-mono font-bold">
-                {individualStudents.length} Individual
-              </span>
+      {/* SELECTED COURSE STUDENT LISTING (DEDICATED VIEW) */}
+      {selectedCourse && (
+        <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+          <div className="p-5 sm:p-6 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setSearchTerm('');
+                  setSelectedCourseId(null);
+                }}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-purple-700 bg-purple-50 hover:bg-purple-100 border border-purple-200 px-3 py-1.5 rounded-xl cursor-pointer transition"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                <span>Back to All Courses</span>
+              </button>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base sm:text-lg font-black text-slate-900">
+                  {selectedCourse.courseName} — Assigned Students
+                </h2>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-purple-100 text-purple-800 border border-purple-200">
+                  {selectedCourseStudents.length}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500">
+                Click any student row to view and update their course-specific module progress.
+              </p>
             </div>
-            <span className="text-[11px] text-slate-500 font-medium">
-              Self-paced learners &bull; Managed on an individual basis
-            </span>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="relative">
+                <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchTerm}
+                  onChange={e => setSearchTerm(e.target.value)}
+                  placeholder="Search student, ID, college, batch..."
+                  className="pl-8 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-purple-500"
+                />
+              </div>
+
+              {batches
+                .filter(b => !b.course?._id || String(b.course._id) === String(selectedCourse.courseId))
+                .map(b => (
+                  <button
+                    key={b._id}
+                    type="button"
+                    onClick={() => openBatchModal(b)}
+                    className="px-3 py-2 rounded-xl bg-purple-50 hover:bg-purple-100 border border-purple-200 text-purple-800 text-xs font-bold cursor-pointer"
+                  >
+                    Batch Syllabus: {b.name}
+                  </button>
+                ))}
+            </div>
           </div>
 
-          {individualStudents.length === 0 ? (
-            <div className="bg-white border border-slate-200 rounded-2xl p-8 text-center space-y-2">
-              <User className="w-8 h-8 text-slate-300 mx-auto" />
-              <p className="text-xs font-bold text-slate-700">No Individual Students Assigned</p>
-              <p className="text-[11px] text-slate-500">Students assigned directly to you without a batch will appear here.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {individualStudents.filter(filterStudent).map((st) => (
-                <div
-                  key={st._id}
-                  className="bg-white border border-slate-200 rounded-3xl p-5 flex flex-col justify-between space-y-4 shadow-xs hover:border-violet-300 transition"
-                >
-                  <div className="space-y-3">
-                    {/* Badge: Individual Student (No Batch Assigned) */}
-                    <div className="flex items-center justify-between">
-                      <span className="px-2.5 py-0.5 rounded-full bg-white text-violet-800 border border-violet-200 text-[10px] font-bold uppercase tracking-wider font-mono">
-                        Individual Student (No Batch Assigned)
-                      </span>
-                      <span className="px-1.5 py-0.5 rounded bg-white text-slate-600 font-mono text-[10px] font-bold">
-                        Lv.{st.currentLevel?.level || 1}
-                      </span>
-                    </div>
-
-                    {/* Student Info */}
-                    <div className="flex items-start space-x-3">
-                      <div className="bg-white w-11 h-11 rounded-2xl flex items-center justify-center font-bold text-sm text-blue-700 shadow-xs shrink-0 border border-blue-600">
-                        {st.userId?.name?.charAt(0) || 'I'}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <h3 className="text-sm font-bold text-slate-900 truncate">
-                          {st.userId?.name}
-                        </h3>
-                        <p className="text-xs text-slate-500 truncate">{st.userId?.email}</p>
-                        <span className="text-[10px] font-mono text-blue-800 font-semibold block pt-0.5">
-                          ID: {st.studentId || st.userId?.studentId || 'N/A'}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Course & Tutor Metadata */}
-                    <div className="bg-white p-2.5 rounded-xl border border-blue-200 space-y-1 text-xs">
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500 font-semibold">Enrolled Course:</span>
-                        <span className="font-bold text-blue-800">
-                          {st.courseTitle || st.enrolledCourseId?.title || (st.domain ? st.domain.toUpperCase() : 'Unassigned')}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-[11px]">
-                        <span className="text-slate-500 font-semibold">Assigned Tutor:</span>
-                        <span className="font-medium text-slate-800">
-                          {st.assignedTutorName}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Module Progress */}
-                    <div className="space-y-1">
-                      <div className="flex items-center justify-between text-[11px] text-slate-600 font-mono">
-                        <span className="text-slate-500">Syllabus Progress:</span>
-                        <span className="text-blue-800 font-bold">
-                          {st.progress?.completedModules || 0}/{st.progress?.totalModules || 0} Modules ({st.progress?.progressPercent || 0}%)
-                        </span>
-                      </div>
-                      <div className="w-full h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                        <div
-                          className="bg-sq-gradient h-full rounded-full"
-                          style={{ width: `${st.progress?.progressPercent || 0}%` }}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Footer Actions */}
-                  <div className="pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-                    <span className="text-slate-500 text-[11px] font-mono">
-                      XP: <strong className="text-amber-700">{st.totalXp || 0}</strong>
-                    </span>
-
-                    <button
-                      onClick={() => openStudentModal(st)}
-                      className="bg-white px-3 py-1.5 text-blue-800 rounded-xl text-xs font-bold flex items-center space-x-1.5 transition shadow-xs cursor-pointer border border-[#9333EA]"
-                    >
-                      <BookOpen className="w-3.5 h-3.5" />
-                      <span>Manage Modules</span>
-                    </button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-600 font-bold border-b border-slate-200">
+                  <th className="py-3 px-3.5">Student Name</th>
+                  <th className="py-3 px-3.5">Student ID</th>
+                  <th className="py-3 px-3.5">Username</th>
+                  <th className="py-3 px-3.5">Email</th>
+                  <th className="py-3 px-3.5">College Name</th>
+                  <th className="py-3 px-3.5">Batch Name</th>
+                  <th className="py-3 px-3.5">Course Progress</th>
+                  <th className="py-3 px-3.5 text-center">Completed Modules</th>
+                  <th className="py-3 px-3.5 text-center">Pending Modules</th>
+                  <th className="py-3 px-3.5 text-center">Attendance</th>
+                  <th className="py-3 px-3.5 text-center">Learning Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100 text-slate-800">
+                {selectedCourseStudents.length === 0 ? (
+                  <tr>
+                    <td colSpan="11" className="py-10 text-center text-slate-400 font-medium">
+                      No assigned students found for this course.
+                    </td>
+                  </tr>
+                ) : (
+                  selectedCourseStudents.map((st) => {
+                    const statusColor =
+                      st.learningStatus === 'Completed'
+                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                        : st.learningStatus === 'In Progress'
+                          ? 'bg-blue-50 text-blue-700 border-blue-200'
+                          : st.learningStatus === 'Discontinued'
+                            ? 'bg-rose-50 text-rose-700 border-rose-200'
+                            : 'bg-amber-50 text-amber-700 border-amber-200';
+                    return (
+                      <tr
+                        key={st._id}
+                        onClick={() => openStudentModal(st)}
+                        className="hover:bg-purple-50/40 cursor-pointer transition"
+                      >
+                        <td className="py-3 px-3.5 font-bold text-slate-900">{st.studentName}</td>
+                        <td className="py-3 px-3.5 font-mono font-bold text-blue-800">{st.studentId}</td>
+                        <td className="py-3 px-3.5 font-mono text-slate-600">@{st.username}</td>
+                        <td className="py-3 px-3.5 text-slate-600">{st.email}</td>
+                        <td className="py-3 px-3.5 text-slate-700 font-medium">{st.collegeName || '—'}</td>
+                        <td className="py-3 px-3.5 font-semibold text-purple-700">{st.batchName}</td>
+                        <td className="py-3 px-3.5 min-w-[120px]">
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                              <div
+                                className="bg-sq-gradient h-full rounded-full"
+                                style={{ width: `${st.courseProgress || 0}%` }}
+                              />
+                            </div>
+                            <span className="font-mono font-bold text-slate-700">{st.courseProgress || 0}%</span>
+                          </div>
+                        </td>
+                        <td className="py-3 px-3.5 text-center font-mono font-bold text-emerald-700">{st.completedModules}</td>
+                        <td className="py-3 px-3.5 text-center font-mono font-bold text-amber-700">{st.pendingModules}</td>
+                        <td className="py-3 px-3.5 text-center font-mono font-bold text-slate-700">{st.attendancePercentage ?? 0}%</td>
+                        <td className="py-3 px-3.5 text-center">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${statusColor}`}>
+                            {st.learningStatus}
+                          </span>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
@@ -730,14 +639,14 @@ export default function AssignedStudentsPage() {
               <div className="space-y-1">
                 <div className="flex items-center space-x-2">
                   <span className="px-2.5 py-0.5 rounded bg-white text-purple-800 text-[10px] font-mono font-black uppercase">
-                    {selectedStudent.courseTitle || selectedStudent.enrolledCourseId?.title || 'Syllabus'}
+                    {selectedStudent.courseName || selectedStudent.courseTitle || selectedStudent.enrolledCourseId?.title || 'Syllabus'}
                   </span>
                   <span className="text-xs font-semibold text-slate-500">
                     ID: <strong>{selectedStudent.studentId || selectedStudent.userId?.studentId || 'N/A'}</strong>
                   </span>
                   {selectedStudent.hasBatch ? (
                     <span className="text-xs text-blue-800 font-bold font-mono">
-                      &bull; Batch: {selectedStudent.actualBatchName}
+                      &bull; Batch: {selectedStudent.batchName || selectedStudent.actualBatchName}
                     </span>
                   ) : (
                     <span className="text-xs text-violet-700 font-bold">

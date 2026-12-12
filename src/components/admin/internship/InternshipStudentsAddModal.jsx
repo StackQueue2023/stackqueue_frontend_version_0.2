@@ -3,7 +3,7 @@ import api from '../../../api/client';
 import {
   FileSpreadsheet, CheckCircle2, AlertTriangle, AlertCircle,
   X, ArrowRight, Loader2, Users, Database, ShieldCheck,
-  Check, RefreshCw, Upload, FileText
+  Check, RefreshCw, Upload, FileText, ExternalLink
 } from 'lucide-react';
 
 export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess }) {
@@ -240,7 +240,6 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
           }) : prev);
         }
         if (onSuccess) onSuccess(res.data);
-        if (onClose) onClose();
       } else {
         setPreviewError(`Internship Batch Registration Failed: ${res.data?.message || 'Failed to register internship batch.'}`);
       }
@@ -696,11 +695,34 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
               </div>
 
               {/* Confirm Import Action Card */}
+              {previewError && (
+                <div className="p-3 bg-rose-50 border border-rose-200 rounded-xl text-rose-700 text-xs flex items-center gap-2 font-semibold">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600" />
+                  <span>{previewError}</span>
+                </div>
+              )}
+              {Array.isArray(previewData.batchGroups) && previewData.batchGroups.length > 0 && (
+                <div className="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-2">
+                  <div className="text-xs font-black text-slate-800">
+                    Detected Batch Groups (College + Course): {previewData.batchGroups.length}
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {previewData.batchGroups.map((g) => (
+                      <span key={g.groupKey} className="text-[11px] font-semibold bg-white border border-slate-200 px-3 py-1 rounded-xl text-slate-700">
+                        {g.collegeName} • <strong>{g.courseName}</strong> ({g.studentCount} students)
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="bg-emerald-50 rounded-2xl p-4 border border-emerald-200 flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div className="text-xs text-emerald-900 space-y-0.5 text-center sm:text-left">
-                  <p className="font-bold">Ready to import {previewData.validCount} student(s) into this Internship Batch?</p>
+                  <p className="font-bold">
+                    Ready to import {previewData.validCount} student(s) into {previewData.batchGroups?.length || 1} College + Course batch(es)?
+                  </p>
                   <p className="text-emerald-700 text-[11px]">
-                    User accounts will be created with bcrypt-hashed passwords. One sheet = One Internship Batch.
+                    Students are grouped by normalized College Name + Course Name with duplicate prevention.
                   </p>
                 </div>
                 <button
@@ -728,16 +750,63 @@ export default function InternshipStudentsAddModal({ isOpen, onClose, onSuccess 
           {/* STEP 3: Success Screen & 15-Day Syllabus PDF Upload */}
           {importSuccess && (
             <div className="space-y-5 animate-in fade-in zoom-in-95 duration-200">
-              <div className="bg-emerald-500 text-white rounded-3xl p-6 text-center space-y-3 shadow-lg">
-                <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto backdrop-blur-sm shadow-inner">
-                  <Check className="w-8 h-8 text-white stroke-[3]" />
+              <div className="bg-emerald-600 text-white rounded-3xl p-6 space-y-4 shadow-lg">
+                <div className="text-center space-y-2">
+                  <div className="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center mx-auto backdrop-blur-sm shadow-inner">
+                    <Check className="w-8 h-8 text-white stroke-[3]" />
+                  </div>
+                  <h3 className="text-xl font-black">Internship batches created successfully.</h3>
+                  <p className="text-xs text-white/90">
+                    {importSuccess.alreadyImported
+                      ? 'Existing import matched — duplicate batches prevented.'
+                      : 'All student records grouped by College Name + Course Name and persisted to MongoDB.'}
+                  </p>
                 </div>
-                <h3 className="text-xl font-black">Internship Batch Created Successfully!</h3>
-                <p className="text-xs text-white/90 max-w-md mx-auto">
-                  Batch: <strong className="font-mono bg-white/20 px-2 py-0.5 rounded">{importSuccess.batch?.batchName || importSuccess.batch?.batchCode}</strong>
-                  <br />
-                  {importSuccess.registeredCount} student account(s) registered with sequential usernames.
-                </p>
+
+                <div className="bg-white/15 backdrop-blur-sm rounded-2xl p-4 text-xs space-y-2 border border-white/20">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                    <div>
+                      <span className="text-white/75 block text-[10px] uppercase font-bold">Google Sheet Name</span>
+                      <span className="font-bold">{importSuccess.sheetName || importSuccess.batch?.batchName || 'Internship Batches Sheet'}</span>
+                    </div>
+                    <div>
+                      <span className="text-white/75 block text-[10px] uppercase font-bold">Batches Created</span>
+                      <span className="font-black text-base">{importSuccess.batchesCreatedCount || importSuccess.batches?.length || 1}</span>
+                    </div>
+                    <div>
+                      <span className="text-white/75 block text-[10px] uppercase font-bold">Students Imported</span>
+                      <span className="font-black text-base">{importSuccess.studentsImportedCount ?? importSuccess.registeredCount ?? 0}</span>
+                    </div>
+                  </div>
+
+                  {importSuccess.googleSheetUrl && (
+                    <div className="pt-2 border-t border-white/20 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <div className="min-w-0 flex-1">
+                        <span className="text-white/75 block text-[10px] uppercase font-bold">Google Sheet URL</span>
+                        <span className="font-mono text-[11px] break-all">{importSuccess.googleSheetUrl}</span>
+                      </div>
+                      <a
+                        href={importSuccess.googleSheetUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 px-4 py-2 bg-white text-emerald-700 hover:bg-emerald-50 font-black text-xs rounded-xl shadow-sm shrink-0"
+                      >
+                        <ExternalLink className="w-3.5 h-3.5" />
+                        <span>Open Google Sheet</span>
+                      </a>
+                    </div>
+                  )}
+
+                  {Array.isArray(importSuccess.groupsSummary) && importSuccess.groupsSummary.length > 0 && (
+                    <div className="pt-2 border-t border-white/20 flex flex-wrap gap-1.5">
+                      {importSuccess.groupsSummary.map((g, i) => (
+                        <span key={i} className="bg-white/20 px-2.5 py-1 rounded-lg text-[11px] font-semibold">
+                          {g.collegeName} • {g.courseName} ({g.studentCount})
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* 15-Day Syllabus PDF Upload Card */}
