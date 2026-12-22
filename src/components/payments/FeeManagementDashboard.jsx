@@ -37,7 +37,7 @@ export default function FeeManagementDashboard({ showHeader = true }) {
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [selectedStudentForPayment, setSelectedStudentForPayment] = useState(null);
   const [historyModalOpen, setHistoryModalOpen] = useState(false);
-  const [selectedStudentIdForHistory, setSelectedStudentIdForHistory] = useState(null);
+  const [selectedHistoryTarget, setSelectedHistoryTarget] = useState(null);
 
   const fetchFeeDashboard = async (isSilent = false) => {
     if (!isSilent) setLoading(true);
@@ -402,7 +402,12 @@ export default function FeeManagementDashboard({ showHeader = true }) {
 
                       <button
                         onClick={() => {
-                          setSelectedStudentIdForHistory(st.userId || st.studentId);
+                          setSelectedHistoryTarget({
+                            studentId: st.userId || st.studentId,
+                            feePlanId: st.feePlanId || null,
+                            courseId: st.courseId || null,
+                            studentCode: st.studentId || null
+                          });
                           setHistoryModalOpen(true);
                         }}
                         className="px-2.5 py-1 text-xs font-bold text-blue-800 bg-white hover:bg-white border border-blue-200 rounded-lg transition flex items-center space-x-1 cursor-pointer"
@@ -524,7 +529,12 @@ export default function FeeManagementDashboard({ showHeader = true }) {
                       <button
                         type="button"
                         onClick={() => {
-                          setSelectedStudentIdForHistory(d.userId || d.studentId);
+                          setSelectedHistoryTarget({
+                            studentId: d.userId || d.studentId,
+                            feePlanId: d.feePlanId || null,
+                            courseId: d.courseId || null,
+                            studentCode: d.studentId || null
+                          });
                           setHistoryModalOpen(true);
                         }}
                         className="px-2.5 py-1 text-xs font-bold text-blue-800 bg-white hover:bg-slate-50 border border-blue-200 rounded-lg inline-flex items-center space-x-1 cursor-pointer"
@@ -567,9 +577,12 @@ export default function FeeManagementDashboard({ showHeader = true }) {
         isOpen={historyModalOpen}
         onClose={() => {
           setHistoryModalOpen(false);
-          setSelectedStudentIdForHistory(null);
+          setSelectedHistoryTarget(null);
         }}
-        studentId={selectedStudentIdForHistory}
+        studentId={selectedHistoryTarget?.studentId}
+        feePlanId={selectedHistoryTarget?.feePlanId}
+        courseId={selectedHistoryTarget?.courseId}
+        studentCode={selectedHistoryTarget?.studentCode}
         onPaymentRecorded={() => {
           fetchFeeDashboard(true);
         }}

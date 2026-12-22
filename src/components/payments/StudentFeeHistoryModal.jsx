@@ -18,7 +18,15 @@ import {
 } from 'lucide-react';
 import paymentApi from '../../api/paymentApi';
 
-export default function StudentFeeHistoryModal({ isOpen, onClose, studentId, onPaymentRecorded }) {
+export default function StudentFeeHistoryModal({
+  isOpen,
+  onClose,
+  studentId,
+  feePlanId = null,
+  courseId = null,
+  studentCode = null,
+  onPaymentRecorded
+}) {
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('installments'); // 'installments' | 'transactions' | 'reminders'
@@ -27,7 +35,11 @@ export default function StudentFeeHistoryModal({ isOpen, onClose, studentId, onP
     if (!studentId) return;
     setLoading(true);
     try {
-      const res = await paymentApi.getStudentFeeHistory(studentId);
+      const params = {};
+      if (feePlanId) params.feePlanId = feePlanId;
+      if (courseId) params.courseId = courseId;
+      if (studentCode) params.studentCode = studentCode;
+      const res = await paymentApi.getStudentFeeHistory(studentId, params);
       if (res.data?.success) {
         setData(res.data.data);
       }
@@ -42,7 +54,7 @@ export default function StudentFeeHistoryModal({ isOpen, onClose, studentId, onP
     if (isOpen && studentId) {
       fetchHistory();
     }
-  }, [isOpen, studentId]);
+  }, [isOpen, studentId, feePlanId, courseId, studentCode]);
 
   if (!isOpen) return null;
 

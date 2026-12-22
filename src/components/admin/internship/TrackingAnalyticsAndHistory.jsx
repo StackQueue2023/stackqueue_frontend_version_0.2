@@ -160,6 +160,17 @@ export default function TrackingAnalyticsAndHistory({ refreshTrigger = 0, extern
     loadSessionsAndAnalytics();
   }, [loadSessionsAndAnalytics, refreshTrigger]);
 
+  const extractBlobError = async (err, fallback) => {
+    try {
+      if (err?.response?.data instanceof Blob) {
+        const text = await err.response.data.text();
+        const parsed = JSON.parse(text);
+        if (parsed?.message) return parsed.message;
+      }
+    } catch (_) {}
+    return err?.response?.data?.message || fallback;
+  };
+
   const handlePreviewPdf = useCallback(async (sessionId) => {
     try {
       const res = await api.get(`/api/internship/tracking/sessions/${sessionId}/pdf`, { responseType: 'blob' });
@@ -167,7 +178,7 @@ export default function TrackingAnalyticsAndHistory({ refreshTrigger = 0, extern
       const blobUrl = URL.createObjectURL(blob);
       setPreviewPdfState({ sessionId, blobUrl });
     } catch (err) {
-      alert(err.response?.data?.message || 'PDF is not available for this session.');
+      alert(await extractBlobError(err, 'PDF is not available for this session.'));
     }
   }, []);
 
@@ -191,7 +202,7 @@ export default function TrackingAnalyticsAndHistory({ refreshTrigger = 0, extern
       document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      alert(err.response?.data?.message || 'Failed to export PDF.');
+      alert(await extractBlobError(err, 'Failed to export PDF.'));
     }
   };
 
@@ -393,7 +404,7 @@ export default function TrackingAnalyticsAndHistory({ refreshTrigger = 0, extern
 
       {/* PREVIEW PDF MODAL */}
       {previewPdfState && (
-        <div className="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div className="fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-5xl h-[88vh] flex flex-col overflow-hidden">
             <div className="p-4 border-b border-slate-200 flex items-center justify-between bg-slate-50">
               <div className="font-black text-sm text-slate-900">

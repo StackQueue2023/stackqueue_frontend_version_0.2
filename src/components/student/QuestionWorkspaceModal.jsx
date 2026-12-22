@@ -64,7 +64,7 @@ export default function QuestionWorkspaceModal({
   const [availableLanguages, setAvailableLanguages] = useState([targetLang]);
   const [selectedLanguage, setSelectedLanguage] = useState(targetLang);
   
-  const initialCode = task.submittedCode || task.starterCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
+  const initialCode = task.submittedCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
   const [code, setCode] = useState(initialCode);
   const [codeMap, setCodeMap] = useState({ [targetLang]: initialCode });
   const [textAnswer, setTextAnswer] = useState(task?.submittedTextAnswer || '');
@@ -94,16 +94,32 @@ export default function QuestionWorkspaceModal({
     };
   }, []);
 
-  // Determine if current exact editor contents have executed successfully against all test cases
+  // Determine if current exact editor contents have executed cleanly without compile/runtime/service errors
+  const failedStatuses = [
+    'COMPILE_ERROR',
+    'COMPILATION_ERROR',
+    'SYNTAX_ERROR',
+    'RUNTIME_ERROR',
+    'TIME_LIMIT_EXCEEDED',
+    'TIMEOUT',
+    'SECURITY_VIOLATION',
+    'ERROR'
+  ];
+  const runStatusUpper = String(runResults?.status || '').toUpperCase();
   const hasRunCurrentCode = Boolean(
     runResults &&
-    runResults.allPassed &&
+    !failedStatuses.includes(runStatusUpper) &&
+    !runResults.error &&
+    !(Array.isArray(runResults.testResults) &&
+      runResults.testResults.some(
+        (tr) => tr?.error && /compile|syntax|runtime|timeout|security|exception/i.test(String(tr.error))
+      )) &&
     lastExecutedCode === code &&
     lastExecutedLang === selectedLanguage &&
     lastExecutedTaskId === task?._id
   );
 
-  // Eligible to submit only when current code has passed all tests (or challenge is already completed)
+  // Eligible to submit only when current code has executed cleanly (or challenge is already completed)
   const canSubmit = !isLocked && (hasRunCurrentCode || isCompleted);
 
   // Lock background scrolling while modal is open, and add Escape listener
@@ -134,7 +150,7 @@ export default function QuestionWorkspaceModal({
     setSelectedTestCaseIdx(0);
     setSelectedLanguage(targetLang);
     setAvailableLanguages([targetLang]);
-    const langCode = task.submittedCode || task.starterCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
+    const langCode = task.submittedCode || MINIMAL_TEMPLATES[targetLang] || MINIMAL_TEMPLATES.java;
     setCode(langCode);
     setCodeMap({ [targetLang]: langCode });
     setTextAnswer(task?.submittedTextAnswer || '');

@@ -33,6 +33,8 @@ export default function AssignedStudentsPage() {
   const [studentModalLoading, setStudentModalLoading] = useState(false);
   const [updatingStudentModuleId, setUpdatingStudentModuleId] = useState(null);
   const [studentStatusMessage, setStudentStatusMessage] = useState(null);
+  const [confirmingCourseCompletion, setConfirmingCourseCompletion] = useState(false);
+  const [submittingCourseCompletion, setSubmittingCourseCompletion] = useState(false);
 
   const loadData = async () => {
     setLoading(true);
@@ -80,7 +82,7 @@ export default function AssignedStudentsPage() {
               pendingModules: Math.max(0, totalMod - compMod),
               totalModules: totalMod,
               attendancePercentage: st.attendancePercentage ?? 0,
-              learningStatus: totalMod > 0 && compMod >= totalMod ? 'Completed' : compMod > 0 ? 'In Progress' : 'Not Started',
+              learningStatus: st.progress?.learningStatus || (compMod > 0 ? 'In Progress' : 'Not Started'),
               progress: st.progress
             });
           });
@@ -169,6 +171,7 @@ export default function AssignedStudentsPage() {
   // ════════════════════════════════════════════════════════════════
   const openStudentModal = async (student) => {
     setSelectedStudent(student);
+    setConfirmingCourseCompletion(false);
     setStudentModalLoading(true);
     setStudentStatusMessage(null);
     try {
@@ -217,6 +220,44 @@ export default function AssignedStudentsPage() {
       });
     } finally {
       setUpdatingStudentModuleId(null);
+    }
+  };
+
+  const handleConfirmCourseCompletion = async () => {
+    if (!selectedStudent) return;
+    const studentUserId = selectedStudent.userId?._id || selectedStudent.userId;
+    const courseId = selectedStudent.courseId || selectedStudent.enrolledCourseId?._id || selectedStudent.enrolledCourseId;
+    if (!studentUserId || !courseId) return;
+
+    setSubmittingCourseCompletion(true);
+    setStudentStatusMessage(null);
+    try {
+      const res = await api.post('/tutor/domain/confirm-course-completion', {
+        studentUserId,
+        courseId
+      });
+      if (res.data?.success) {
+        setSelectedStudent(prev => prev ? {
+          ...prev,
+          learningStatus: 'Completed',
+          tutorConfirmedCompleted: true,
+          completionDate: res.data.data?.completionDate || new Date().toISOString(),
+          completedByTutorName: res.data.data?.completedByTutorName || ''
+        } : null);
+        setConfirmingCourseCompletion(false);
+        setStudentStatusMessage({
+          type: 'success',
+          text: res.data.message || 'Course marked as Completed!'
+        });
+        loadData();
+      }
+    } catch (err) {
+      setStudentStatusMessage({
+        type: 'error',
+        text: err.response?.data?.message || 'Failed to confirm course completion.'
+      });
+    } finally {
+      setSubmittingCourseCompletion(false);
     }
   };
 
@@ -532,6 +573,79 @@ export default function AssignedStudentsPage() {
               </div>
             )}
 
+            {/* Course Completion Confirmation Bar */}
+            {!studentModalLoading && studentModules.length > 0 && (() => {
+              const allModulesCompleted = studentModules.every((m) => m.status === 'completed');
+              const isConfirmedCompleted = selectedStudent.learningStatus === 'Completed' || selectedStudent.tutorConfirmedCompleted;
+              const isDiscontinued = selectedStudent.learningStatus === 'Discontinued';
+              if (isConfirmedCompleted) {
+                return (
+                  <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 text-emerald-900 font-bold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        Course Confirmed as Completed
+                        {selectedStudent.completedByTutorName ? ` by ${selectedStudent.completedByTutorName}` : ''}
+                      </span>
+                    </div>
+                    {selectedStudent.completionDate && (
+                      <span className="text-[11px] font-mono text-emerald-700 shrink-0">
+                        {new Date(selectedStudent.completionDate).toLocaleDateString('en-IN')}
+                      </span>
+                    )}
+                  </div>
+                );
+              }
+              if (allModulesCompleted && !isDiscontinued) {
+                return (
+                  <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-blue-50 border border-blue-200 space-y-2.5 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="font-black text-blue-950">All {studentModules.length} modules completed — Status: In Progress</div>
+                        <div className="text-[11px] text-blue-700">Tutor confirmation is required to mark this course as Completed.</div>
+                      </div>
+                      {!confirmingCourseCompletion && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingCourseCompletion(true)}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition shrink-0 cursor-pointer flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Mark Course as Completed</span>
+                        </button>
+                      )}
+                    </div>
+                    {confirmingCourseCompletion && (
+                      <div className="pt-2 border-t border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800">
+                          Confirm completion for {selectedStudent.studentName || selectedStudent.userId?.name} ({selectedStudent.studentId}) — {selectedStudent.courseName || selectedStudent.courseTitle}?
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={submittingCourseCompletion}
+                            onClick={() => setConfirmingCourseCompletion(false)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submittingCourseCompletion}
+                            onClick={handleConfirmCourseCompletion}
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {submittingCourseCompletion ? 'Confirming...' : 'Confirm Completion'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              return null;
+            })()}
+
             {/* Modules List */}
             <div className="p-6 flex-1 overflow-y-auto space-y-3">
               {batchModalLoading ? (
@@ -682,6 +796,79 @@ export default function AssignedStudentsPage() {
                 <span>{studentStatusMessage.text}</span>
               </div>
             )}
+
+            {/* Course Completion Confirmation Bar */}
+            {!studentModalLoading && studentModules.length > 0 && (() => {
+              const allModulesCompleted = studentModules.every((m) => m.status === 'completed');
+              const isConfirmedCompleted = selectedStudent.learningStatus === 'Completed' || selectedStudent.tutorConfirmedCompleted;
+              const isDiscontinued = selectedStudent.learningStatus === 'Discontinued';
+              if (isConfirmedCompleted) {
+                return (
+                  <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-emerald-50 border border-emerald-200 flex items-center justify-between gap-3 text-xs">
+                    <div className="flex items-center gap-2 text-emerald-900 font-bold">
+                      <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
+                      <span>
+                        Course Confirmed as Completed
+                        {selectedStudent.completedByTutorName ? ` by ${selectedStudent.completedByTutorName}` : ''}
+                      </span>
+                    </div>
+                    {selectedStudent.completionDate && (
+                      <span className="text-[11px] font-mono text-emerald-700 shrink-0">
+                        {new Date(selectedStudent.completionDate).toLocaleDateString('en-IN')}
+                      </span>
+                    )}
+                  </div>
+                );
+              }
+              if (allModulesCompleted && !isDiscontinued) {
+                return (
+                  <div className="mx-6 mt-4 p-3.5 rounded-2xl bg-blue-50 border border-blue-200 space-y-2.5 text-xs">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                      <div>
+                        <div className="font-black text-blue-950">All {studentModules.length} modules completed — Status: In Progress</div>
+                        <div className="text-[11px] text-blue-700">Tutor confirmation is required to mark this course as Completed.</div>
+                      </div>
+                      {!confirmingCourseCompletion && (
+                        <button
+                          type="button"
+                          onClick={() => setConfirmingCourseCompletion(true)}
+                          className="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition shrink-0 cursor-pointer flex items-center gap-1.5"
+                        >
+                          <CheckCircle2 className="w-4 h-4" />
+                          <span>Mark Course as Completed</span>
+                        </button>
+                      )}
+                    </div>
+                    {confirmingCourseCompletion && (
+                      <div className="pt-2 border-t border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                        <span className="font-bold text-slate-800">
+                          Confirm completion for {selectedStudent.studentName || selectedStudent.userId?.name} ({selectedStudent.studentId}) — {selectedStudent.courseName || selectedStudent.courseTitle}?
+                        </span>
+                        <div className="flex items-center gap-2 shrink-0">
+                          <button
+                            type="button"
+                            disabled={submittingCourseCompletion}
+                            onClick={() => setConfirmingCourseCompletion(false)}
+                            className="px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-slate-700 font-bold hover:bg-slate-50 cursor-pointer"
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={submittingCourseCompletion}
+                            onClick={handleConfirmCourseCompletion}
+                            className="px-3.5 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold cursor-pointer disabled:opacity-50"
+                          >
+                            {submittingCourseCompletion ? 'Confirming...' : 'Confirm Completion'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+              return null;
+            })()}
 
             {/* Modules List */}
             <div className="p-6 flex-1 overflow-y-auto space-y-3">

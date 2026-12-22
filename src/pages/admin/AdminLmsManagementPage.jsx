@@ -140,6 +140,12 @@ export default function AdminLmsManagementPage() {
     searchQuery: '',
     selectedStudentId: ''
   });
+  // Course Student List (Enrolled Students Ledger) Filter States
+  const [courseLedgerSearch, setCourseLedgerSearch] = useState('');
+  const [courseLedgerCourseFilter, setCourseLedgerCourseFilter] = useState('ALL');
+  const [courseLedgerTutorFilter, setCourseLedgerTutorFilter] = useState('ALL');
+  const [courseLedgerPaymentFilter, setCourseLedgerPaymentFilter] = useState('ALL');
+  const [courseLedgerStatusFilter, setCourseLedgerStatusFilter] = useState('ALL');
   const [filterOptions, setFilterOptions] = useState({ courses: [] });
   const [filteredDirectoryStudents, setFilteredDirectoryStudents] = useState([]);
   const [loadingDirectoryStudents, setLoadingDirectoryStudents] = useState(false);
@@ -1122,62 +1128,69 @@ export default function AdminLmsManagementPage() {
 
   return (
     <div className="space-y-6 animate-fade-in max-w-7xl mx-auto px-2 sm:px-4 pb-12">
-      {/* Page Header Banner matching Tutor Studio */}
-      <div className="bg-white shrink-0 rounded-3xl border border-slate-200/80 p-4 md:p-6 text-slate-900 relative overflow-hidden shadow-xs">
+      {/* Page Header Banner (Full Width) */}
+      <div className="bg-white shrink-0 rounded-3xl border border-slate-200/80 p-5 md:p-6 text-slate-900 relative overflow-hidden shadow-xs">
         <div className="bg-white absolute -right-10 -bottom-10 w-72 h-72 rounded-full blur-3xl pointer-events-none" />
 
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
-          <div className="space-y-2">
-            <div className="bg-white inline-flex items-center space-x-2 text-blue-800 font-mono text-xs uppercase tracking-widest font-bold px-3.5 py-1 rounded-full border border-blue-200/80 shadow-2xs">
-              <GraduationCap className="w-4 h-4 text-blue-800" />
-              <span>Institute LMS Operations</span>
-            </div>
-            <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">
-              Learning Management Command Center
-            </h1>
-            <p className="text-xs md:text-sm text-slate-600 max-w-2xl leading-relaxed">
-              Student provisioning & ID assignment, class scheduling (online/offline), and real-time attendance control.
-            </p>
+        <div className="relative z-10 space-y-2">
+          <div className="bg-white inline-flex items-center space-x-2 text-blue-800 font-mono text-xs uppercase tracking-widest font-bold px-3.5 py-1 rounded-full border border-blue-200/80 shadow-2xs">
+            <GraduationCap className="w-4 h-4 text-blue-800" />
+            <span>Institute LMS Operations</span>
           </div>
+          <h1 className="text-2xl md:text-3xl font-black tracking-tight text-slate-900">
+            Learning Management Command Center
+          </h1>
+          <p className="text-xs md:text-sm text-slate-600 max-w-3xl leading-relaxed">
+            Student provisioning & ID assignment, class scheduling (online/offline), and real-time attendance control.
+          </p>
+        </div>
+      </div>
 
-          {/* Segmented Tab Navigation */}
-          <div className="flex flex-wrap items-center bg-white border border-blue-200 p-1 rounded-xl shadow-xs text-xs font-bold shrink-0">
-            <button
-              onClick={() => setActiveTab('students')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 ${ activeTab === 'students' ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900' }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>Students ({students.length})</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('batches')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 ${ activeTab === 'batches' ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900' }`}
-            >
-              <GraduationCap className="w-3.5 h-3.5" />
-              <span>Batches ({batches.length})</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('classes')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 ${ activeTab === 'classes' ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900' }`}
-            >
-              <Calendar className="w-3.5 h-3.5" />
-              <span>Schedule Classes</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('attendance')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 ${ activeTab === 'attendance' ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900' }`}
-            >
-              <CalendarCheck2 className="w-3.5 h-3.5" />
-              <span>Attendance & Absences</span>
-            </button>
-            <button
-              onClick={() => setActiveTab('fees')}
-              className={`px-3 py-1.5 rounded-lg transition flex items-center space-x-1.5 ${ activeTab === 'fees' ? 'bg-white text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900' }`}
-            >
-              <CreditCard className="w-3.5 h-3.5" />
-              <span>Fee Management</span>
-            </button>
-          </div>
+      {/* Full-Width Horizontal Segmented Tab Navigation */}
+      <div className="w-full overflow-x-auto">
+        <div className="flex items-center justify-between gap-1.5 bg-white border border-blue-200 p-1.5 rounded-2xl shadow-xs text-xs font-bold min-w-max sm:min-w-0 w-full">
+          <button
+            onClick={() => setActiveTab('students')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'students' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>Students ({students.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('batches')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'batches' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <GraduationCap className="w-3.5 h-3.5 shrink-0" />
+            <span>Batches ({batches.length})</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('course-students')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'course-students' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <Users className="w-3.5 h-3.5 shrink-0" />
+            <span>Course Student List</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('classes')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'classes' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <Calendar className="w-3.5 h-3.5 shrink-0" />
+            <span>Schedule Classes</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('attendance')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'attendance' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <CalendarCheck2 className="w-3.5 h-3.5 shrink-0" />
+            <span>Attendance & Absences</span>
+          </button>
+          <button
+            onClick={() => setActiveTab('fees')}
+            className={`flex-1 justify-center whitespace-nowrap px-3.5 py-2 rounded-xl transition flex items-center space-x-1.5 cursor-pointer ${ activeTab === 'fees' ? 'bg-blue-50/70 text-blue-700 shadow-xs border border-blue-600' : 'text-slate-600 hover:text-slate-900 hover:bg-slate-50' }`}
+          >
+            <CreditCard className="w-3.5 h-3.5 shrink-0" />
+            <span>Fee Management</span>
+          </button>
         </div>
       </div>
 
@@ -1215,13 +1228,13 @@ export default function AdminLmsManagementPage() {
         </div>
       )}
 
-      {/* TAB 1: STUDENT PROVISIONING & DIRECTORY */}
+      {/* TAB 1: STUDENT PROVISIONING */}
       {activeTab === 'students' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* Create Student Form (5 Cols) */}
+        <div className="w-full">
+          {/* Create Student Form */}
           <div 
             ref={leftBoxRef}
-            className="lg:col-span-5 bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 space-y-4 flex flex-col overflow-visible"
+            className="bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 sm:p-6 space-y-4 flex flex-col overflow-visible"
           >
             <div className="border-b border-blue-200 pb-3 space-y-2">
               <div className="flex items-center justify-between">
@@ -2091,41 +2104,160 @@ export default function AdminLmsManagementPage() {
             </form>
             )}
           </div>
+        </div>
+      )}
 
-          {/* Enrolled Students Directory (7 Cols) */}
-          <div 
-            style={leftBoxHeight ? { height: `${leftBoxHeight}px`, maxHeight: `${leftBoxHeight}px` } : {}}
-            className="lg:col-span-7 bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 flex flex-col h-full min-h-0 overflow-hidden"
-          >
-            <div className="flex items-center justify-between border-b border-blue-200 pb-3 shrink-0">
-              <div>
-                <h2 className="text-base font-black text-slate-900">
-                  Enrolled Students Ledger
-                </h2>
-                <p className="text-[11px] text-slate-500">
-                  Click on any student's <strong className="text-blue-800 font-bold">Attendance % badge</strong> to view their detailed class history log.
-                </p>
+      {/* TAB 3: COURSE STUDENT LIST (ENROLLED STUDENTS LEDGER) */}
+      {activeTab === 'course-students' && (() => {
+        const courseFilterOptions = Array.from(
+          new Map(
+            students
+              .filter((st) => st.enrolledCourseId?._id || st.enrolledCourseId)
+              .map((st) => {
+                const cId = String(st.enrolledCourseId?._id || st.enrolledCourseId);
+                const cTitle = st.enrolledCourseId?.title || courses.find((c) => String(c._id) === cId)?.title || 'Course';
+                return [cId, { _id: cId, title: cTitle }];
+              })
+          ).values()
+        ).sort((a, b) => a.title.localeCompare(b.title));
+
+        const tutorFilterOptions = Array.from(
+          new Map(
+            students
+              .filter((st) => st.assignedTutorId?._id || st.assignedTutorId)
+              .map((st) => {
+                const tId = String(st.assignedTutorId?._id || st.assignedTutorId);
+                const tName = st.assignedTutorId?.name || 'Tutor';
+                return [tId, { _id: tId, name: tName }];
+              })
+          ).values()
+        ).sort((a, b) => a.name.localeCompare(b.name));
+
+        const q = courseLedgerSearch.trim().toLowerCase();
+        const filteredCourseStudents = students.filter((st) => {
+          const cId = String(st.enrolledCourseId?._id || st.enrolledCourseId || '');
+          const tId = String(st.assignedTutorId?._id || st.assignedTutorId || '');
+          const payStatus = st.feePaymentStatus || 'Pending';
+          const compStatus = st.courseStatus || 'Not Started';
+
+          if (courseLedgerCourseFilter !== 'ALL' && cId !== courseLedgerCourseFilter) return false;
+          if (courseLedgerTutorFilter !== 'ALL' && tId !== courseLedgerTutorFilter) return false;
+          if (courseLedgerPaymentFilter !== 'ALL' && payStatus !== courseLedgerPaymentFilter) return false;
+          if (courseLedgerStatusFilter !== 'ALL' && compStatus !== courseLedgerStatusFilter) return false;
+          if (!q) return true;
+          const u = st.userId || {};
+          const hay = [
+            st.studentId,
+            u.studentId,
+            u.name,
+            u.username,
+            u.email,
+            st.enrolledCourseId?.title,
+            st.assignedTutorId?.name,
+            st.collegeName,
+            st.learningMode
+          ]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase();
+          return hay.includes(q);
+        });
+
+        const hasActiveFilter =
+          courseLedgerCourseFilter !== 'ALL' ||
+          courseLedgerTutorFilter !== 'ALL' ||
+          courseLedgerPaymentFilter !== 'ALL' ||
+          courseLedgerStatusFilter !== 'ALL' ||
+          Boolean(q);
+
+        return (
+          <div className="bg-white border border-slate-200/90 shadow-xs rounded-3xl p-5 sm:p-6 flex flex-col space-y-4">
+            <div className="flex flex-col gap-3 border-b border-blue-200 pb-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-lg font-black text-slate-900">
+                    Course Student List — Enrolled Students Ledger
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    Each course enrollment has its own independent Student ID, Tutor, Payment History, Attendance, and Course Status.
+                  </p>
+                </div>
+                <span className="text-xs font-bold text-blue-800 bg-blue-50/60 px-3 py-1.5 rounded-full border border-blue-200 shrink-0 self-start sm:self-center">
+                  {filteredCourseStudents.length} {filteredCourseStudents.length === 1 ? 'Enrollment' : 'Enrollments'}
+                  {hasActiveFilter ? ` (of ${students.length})` : ' Total'}
+                </span>
               </div>
-              <span className="text-xs font-bold text-blue-800 bg-white px-2.5 py-0.5 rounded-full border border-blue-200 shrink-0">
-                {students.length} Total Enrolled
-              </span>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+                  <input
+                    type="text"
+                    value={courseLedgerSearch}
+                    onChange={(e) => setCourseLedgerSearch(e.target.value)}
+                    placeholder="Search name, Student ID, email..."
+                    className="pl-8 pr-3 py-1.5 text-xs bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 w-56 sm:w-64"
+                  />
+                </div>
+                <select
+                  value={courseLedgerCourseFilter}
+                  onChange={(e) => setCourseLedgerCourseFilter(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="ALL">All Courses</option>
+                  {courseFilterOptions.map((c) => (
+                    <option key={c._id} value={c._id}>{c.title}</option>
+                  ))}
+                </select>
+                <select
+                  value={courseLedgerTutorFilter}
+                  onChange={(e) => setCourseLedgerTutorFilter(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="ALL">All Tutors</option>
+                  {tutorFilterOptions.map((t) => (
+                    <option key={t._id} value={t._id}>{t.name}</option>
+                  ))}
+                </select>
+                <select
+                  value={courseLedgerPaymentFilter}
+                  onChange={(e) => setCourseLedgerPaymentFilter(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="ALL">All Payment Statuses</option>
+                  <option value="Paid">Paid</option>
+                  <option value="Partially Paid">Partially Paid</option>
+                  <option value="Pending">Pending</option>
+                </select>
+                <select
+                  value={courseLedgerStatusFilter}
+                  onChange={(e) => setCourseLedgerStatusFilter(e.target.value)}
+                  className="px-3 py-1.5 text-xs font-semibold bg-white border border-slate-200 rounded-xl focus:outline-none focus:border-blue-500 cursor-pointer"
+                >
+                  <option value="ALL">All Course Statuses</option>
+                  <option value="Not Started">Not Started</option>
+                  <option value="In Progress">In Progress</option>
+                  <option value="Completed">Completed</option>
+                  <option value="Discontinued">Discontinued</option>
+                </select>
+              </div>
             </div>
 
-            <div className="flex-1 min-h-0 overflow-y-auto overflow-x-auto overscroll-contain mt-2 rounded-xl">
+            <div className="overflow-x-auto rounded-xl">
               <table className="w-full text-left text-xs border-collapse">
-                <thead className="sticky top-0 z-10 bg-white backdrop-blur-xs text-slate-700 font-bold border-b border-blue-200 shadow-2xs">
+                <thead className="bg-slate-50/80 text-slate-700 font-bold border-b border-blue-200">
                   <tr>
-                    <th className="py-2.5 px-3 bg-white">Student Info</th>
-                    <th className="py-2.5 px-3 bg-white">Mode</th>
-                    <th className="py-2.5 px-3 bg-white">Course / Tutor</th>
-                    <th className="py-2.5 px-3 bg-white">Monthly Fee</th>
-                    <th className="py-2.5 px-3 bg-white">Attendance %</th>
-                    <th className="py-2.5 px-3 bg-white">XP</th>
-                    <th className="py-2.5 px-3 text-right bg-white">Actions</th>
+                    <th className="py-2.5 px-3">Student Info</th>
+                    <th className="py-2.5 px-3">Mode</th>
+                    <th className="py-2.5 px-3">Course / Tutor</th>
+                    <th className="py-2.5 px-3">Monthly Fee</th>
+                    <th className="py-2.5 px-3">Attendance %</th>
+                    <th className="py-2.5 px-3">XP</th>
+                    <th className="py-2.5 px-3 text-right">Actions</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-purple-50">
-                  {students.map((st) => {
+                  {filteredCourseStudents.map((st) => {
                     const u = st.userId || {};
                     const attRate = st.attendancePercentage ?? 0;
                     const isPaidFull = st.feePaymentStatus === 'Paid';
@@ -2133,7 +2265,7 @@ export default function AdminLmsManagementPage() {
                     const isStoppedEnrollment = st.courseStatus === 'Course Completed' || st.courseStatus === 'Course Discontinued';
 
                     return (
-                      <tr key={st._id} className="hover:bg-white transition">
+                      <tr key={st._id} className="hover:bg-slate-50/60 transition">
                         <td className="py-2.5 px-3">
                           <div className="flex items-center space-x-1.5">
                             <span className="font-mono font-bold text-blue-800 text-xs bg-white px-1.5 py-0.5 rounded border border-blue-200">
@@ -2164,15 +2296,17 @@ export default function AdminLmsManagementPage() {
                           <span className="text-[10px] text-slate-500 block">
                             Tutor: {st.assignedTutorId?.name || 'Unassigned'}
                           </span>
-                          {st.courseStatus && st.courseStatus !== 'Active' && (
-                            <span className={`inline-block px-2 py-0.5 mt-0.5 rounded-full text-[9px] font-bold border ${
-                              st.courseStatus === 'Course Completed'
-                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                                : 'bg-rose-50 text-rose-700 border-rose-200'
-                            }`}>
-                              {st.courseStatus}
-                            </span>
-                          )}
+                          <span className={`inline-block px-2 py-0.5 mt-1 rounded-full text-[9px] font-bold border ${
+                            st.courseStatus === 'Completed' || st.courseStatus === 'Course Completed'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : st.courseStatus === 'Discontinued' || st.courseStatus === 'Course Discontinued'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : st.courseStatus === 'In Progress'
+                                  ? 'bg-blue-50 text-blue-700 border-blue-200'
+                                  : 'bg-slate-50 text-slate-600 border-slate-200'
+                          }`}>
+                            {st.courseStatus || 'Not Started'}
+                          </span>
                         </td>
 
                         <td className="py-2.5 px-3">
@@ -2251,7 +2385,12 @@ export default function AdminLmsManagementPage() {
                             </button>
                             <button
                               onClick={() => {
-                                setSelectedStudentForFeeHistory(u._id || st.studentId || u.studentId);
+                                setSelectedStudentForFeeHistory({
+                                  studentId: u._id || st.studentId || u.studentId,
+                                  feePlanId: st.feePlanId || null,
+                                  courseId: st.enrolledCourseId?._id || st.enrollmentCourseId || null,
+                                  studentCode: st.studentId || null
+                                });
                                 setHistoryFeeModalOpen(true);
                               }}
                               className="p-1 text-slate-400 hover:text-blue-800 hover:bg-white rounded-lg transition cursor-pointer"
@@ -2260,14 +2399,14 @@ export default function AdminLmsManagementPage() {
                               <Eye className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => openEditStudentModal(st)}
+                              onClick={() => openEditStudentModal({ ...st, _id: st.profileId || st._id })}
                               className="p-1 text-slate-400 hover:text-blue-800 hover:bg-white rounded-lg transition"
                               title="Edit Student Details"
                             >
                               <Pencil className="w-3.5 h-3.5" />
                             </button>
                             <button
-                              onClick={() => setDeleteTargetStudent(st)}
+                              onClick={() => setDeleteTargetStudent({ ...st, _id: st.profileId || st._id })}
                               className="p-1 text-slate-400 hover:text-red-600 hover:bg-white rounded-lg transition"
                               title="Delete Student Account"
                             >
@@ -2278,13 +2417,19 @@ export default function AdminLmsManagementPage() {
                       </tr>
                     );
                   })}
-                  {students.length === 0 && (
+                  {filteredCourseStudents.length === 0 && (
                     <tr>
                       <td colSpan="7" className="py-16 text-center text-slate-400">
                         <div className="flex flex-col items-center justify-center space-y-2">
                           <Users className="w-9 h-9 text-purple-300 stroke-[1.5]" />
-                          <p className="font-bold text-xs text-slate-600">No students enrolled yet</p>
-                          <p className="text-[11px] text-slate-400">Use the Student Account Provisioning form on the left to enroll new or existing students.</p>
+                          <p className="font-bold text-xs text-slate-600">
+                            {students.length === 0 ? 'No students enrolled yet' : 'No matching students found'}
+                          </p>
+                          <p className="text-[11px] text-slate-400">
+                            {students.length === 0
+                              ? 'Use the Student Account Provisioning form in the Students tab to enroll new or existing students.'
+                              : 'Try clearing the search query or selecting All Courses.'}
+                          </p>
                         </div>
                       </td>
                     </tr>
@@ -2293,8 +2438,8 @@ export default function AdminLmsManagementPage() {
               </table>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB 2: STUDENT BATCH MANAGEMENT */}
       {activeTab === 'batches' && (
@@ -3956,7 +4101,10 @@ export default function AdminLmsManagementPage() {
           setHistoryFeeModalOpen(false);
           setSelectedStudentForFeeHistory(null);
         }}
-        studentId={selectedStudentForFeeHistory}
+        studentId={typeof selectedStudentForFeeHistory === 'object' ? selectedStudentForFeeHistory?.studentId : selectedStudentForFeeHistory}
+        feePlanId={typeof selectedStudentForFeeHistory === 'object' ? selectedStudentForFeeHistory?.feePlanId : null}
+        courseId={typeof selectedStudentForFeeHistory === 'object' ? selectedStudentForFeeHistory?.courseId : null}
+        studentCode={typeof selectedStudentForFeeHistory === 'object' ? selectedStudentForFeeHistory?.studentCode : null}
       />
     </div>
   );

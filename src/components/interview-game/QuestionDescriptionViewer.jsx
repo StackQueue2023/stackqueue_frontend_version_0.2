@@ -100,6 +100,31 @@ export default function QuestionDescriptionViewer({ question }) {
 
   const rawStatement = question.problemStatement || '';
 
+  const cleanStatementText = (text) => {
+    if (!text) return '';
+    let s = String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
+
+    // Remove Conceptual Question & Syllabus Focus blocks
+    s = s.replace(/(?:^|\n)###\s*Conceptual Question:[^\n]*\n[\s\S]*?(?=\n###|\n\*\*Syllabus Focus|\nInput Format|$)/gi, '\n');
+    s = s.replace(/(?:^|\n)(?:###\s*)?(?:\*\*)?Syllabus Focus(?:\*\*)?\s*:?[\s\S]*?(?=\n###|\nInput Format|\nOutput Format|$)/gi, '\n');
+
+    // Remove individual syllabus metadata bullet lines if any remain
+    s = s.replace(/^[•\-*]\s*(?:Course|Technology|Module\s*\[\d+\]|Exact Topic|Difficulty)\s*:.*$/gim, '');
+
+    // Remove redundant introductory sentence & heading prefixes
+    s = s.replace(/###\s*Technical Problem Statement\s*/gi, '');
+    s = s.replace(/###\s*Problem Description\s*:?\s*/gi, '');
+    s = s.replace(/In technical interviews for\s+\*{0,2}[^,\n]+\*{0,2}\s*,\s*a firm grasp of\s+\*{0,2}[^.\n]+\*{0,2}\s+is essential\.?\s*/gi, '');
+
+    // Strip raw markdown heading symbols (###, ##, #) and stray special characters
+    s = s.replace(/^#{1,6}\s*/gm, '');
+    s = s.replace(/`([^`]+)`/g, '$1');
+    s = s.replace(/\n{3,}/g, '\n\n').trim();
+    return s;
+  };
+
+  const cleanedStatement = cleanStatementText(rawStatement);
+
   // Extract known structured sections if present in the markdown
   const parseStructuredSections = (text) => {
     const sections = [];
@@ -152,45 +177,42 @@ export default function QuestionDescriptionViewer({ question }) {
     return sections.length > 0 ? sections : null;
   };
 
-  const structuredSections = parseStructuredSections(rawStatement);
+  const structuredSections = parseStructuredSections(cleanedStatement);
+  const isUnwantedSection = (sec) => {
+    const t = String(sec?.title || '').toLowerCase();
+    return (
+      t.includes('conceptual question') ||
+      t.includes('syllabus focus') ||
+      t.includes('module knowledge') ||
+      t.includes('module assessment')
+    );
+  };
+  const filteredSections = structuredSections
+    ? structuredSections.filter((sec) => {
+        if (isUnwantedSection(sec)) return false;
+        const bodyNorm = String(sec.body || '').trim();
+        if (/^In technical interviews for\b/i.test(bodyNorm) && bodyNorm.length < 220) return false;
+        return Boolean(bodyNorm);
+      })
+    : null;
+
+  const fallbackText = cleanStatementText(
+    filteredSections && filteredSections.length === 0 ? cleanedStatement : cleanedStatement
+  ).replace(/\*\*/g, '');
 
   return (
     <div className="space-y-4 text-xs sm:text-sm">
-      {/* Title & Metadata Header */}
-      <div className="space-y-2">
-        <div className="flex flex-wrap items-center gap-2">
-          {question.technology && (
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-white text-indigo-700 border border-indigo-200">
-              {question.technology}
-            </span>
-          )}
-          {question.category && (
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white text-purple-700 border border-purple-200">
-              {question.category}
-            </span>
-          )}
-          {question.difficulty && (
-            <span
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase ${ question.difficulty.toLowerCase() === 'easy' ? 'bg-white text-emerald-700 border border-emerald-200' : question.difficulty.toLowerCase() === 'medium' ? 'bg-white text-amber-700 border border-amber-200' : 'bg-white text-rose-700 border border-rose-200' }`}
-            >
-              {question.difficulty}
-            </span>
-          )}
-          {question.domain && (
-            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white text-slate-700 border border-slate-200">
-              {question.domain.toUpperCase()}
-            </span>
-          )}
-        </div>
+      {/* Problem Title */}
+      <div className="space-y-1.5">
         <h2 className="text-base sm:text-lg font-bold text-slate-900 leading-snug">
           {question.title}
         </h2>
       </div>
 
       {/* Structured Sections or Markdown Presentation */}
-      {structuredSections ? (
+      {filteredSections && filteredSections.length > 0 ? (
         <div className="space-y-3">
-          {structuredSections.map((sec, idx) => {
+          {filteredSections.map((sec, idx) => {
             if (sec.type === 'prompt') {
               return (
                 <div
@@ -288,25 +310,27 @@ export default function QuestionDescriptionViewer({ question }) {
           })}
         </div>
       ) : (
-        // Plain or general markdown fallback rendered cleanly
-        <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
-          <div className="flex items-center space-x-2 text-xs font-black uppercase tracking-wider text-slate-500">
-            <FileText className="w-4 h-4 text-purple-600" />
-            <span>Problem Description</span>
+        // Plain or general markdown fallback rendered cleanly without special characters
+        fallbackText ? (
+          <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-2xs space-y-3">
+            <div className="flex items-center space-x-2 text-xs font-black uppercase tracking-wider text-slate-500">
+              <FileText className="w-4 h-4 text-purple-600" />
+              <span>Problem Description</span>
+            </div>
+            <div className="space-y-2 text-slate-800 leading-relaxed text-xs sm:text-sm font-medium">
+              {parseBulletPoints(fallbackText).map((b, bIdx) =>
+                b.type === 'bullet' ? (
+                  <div key={bIdx} className="flex items-start space-x-2 pl-2">
+                    <span className="text-purple-600 font-bold mt-0.5">•</span>
+                    <span>{b.text}</span>
+                  </div>
+                ) : (
+                  <p key={bIdx}>{b.text}</p>
+                )
+              )}
+            </div>
           </div>
-          <div className="space-y-2 text-slate-800 leading-relaxed text-xs sm:text-sm font-medium">
-            {parseBulletPoints(rawStatement).map((b, bIdx) =>
-              b.type === 'bullet' ? (
-                <div key={bIdx} className="flex items-start space-x-2 pl-2">
-                  <span className="text-purple-600 font-bold mt-0.5">•</span>
-                  <span>{renderRichInline(b.text)}</span>
-                </div>
-              ) : (
-                <p key={bIdx}>{renderRichInline(b.text)}</p>
-              )
-            )}
-          </div>
-        </div>
+        ) : null
       )}
 
       {/* Input / Output / Constraints Card */}

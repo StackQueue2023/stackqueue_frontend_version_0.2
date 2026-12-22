@@ -36,7 +36,7 @@ const paymentApi = {
 
   // ── Admin Fee Management Dashboard & Student History ───────────────────────
   getAdminFeeDashboard: () => api.get('/payments/admin-fee-dashboard'),
-  getStudentFeeHistory: (studentId) => api.get(`/payments/student-history/${encodeURIComponent(studentId)}`),
+  getStudentFeeHistory: (studentId, params = {}) => api.get(`/payments/student-history/${encodeURIComponent(studentId)}`, { params }),
   triggerFeeReminders: () => api.post('/payments/trigger-reminders')
 };
 

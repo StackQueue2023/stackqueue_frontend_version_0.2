@@ -4,10 +4,11 @@ import TestCasePanel from './TestCasePanel';
 import ConfirmNotificationModal from '../common/ConfirmNotificationModal';
 
 export const MINIMAL_TEMPLATES = {
-  java: `public class Main {\n    public static void main(String[] args) {\n\n        // Write your code here\n\n    }\n}`,
-  python: `# Write your Python code here\n`,
-  javascript: `function solution() {\n    const str = prompt("");\n    // Write your code here\n    return str;\n}\n\nconst res = solution();\nconsole.log(res);\n`,
-  cpp: `#include <iostream>\nusing namespace std;\n\nint main() {\n    // Write your code here\n    return 0;\n}`
+  java: `public class Main {\n    public static void main(String[] args) {\n\n    }\n}`,
+  python: `def solve():\n    pass\n\nif __name__ == "__main__":\n    solve()`,
+  c: `#include <stdio.h>\n\nint main() {\n    return 0;\n}`,
+  cpp: `#include <iostream>\nusing namespace std;\n\nint main() {\n    return 0;\n}`,
+  javascript: `function solve() {\n\n}\n\nsolve();`
 };
 
 export default function InterviewCodeEditor({
@@ -107,6 +108,7 @@ export default function InterviewCodeEditor({
     javascript: 'JavaScript (Node.js)',
     python: 'Python (3.11)',
     java: 'Java (JDK 22)',
+    c: 'C (GCC)',
     cpp: 'C++ (GCC)'
   };
 
@@ -273,7 +275,7 @@ export default function InterviewCodeEditor({
 
           {(() => {
             const hasCode = Boolean(code && code.trim().length > 0);
-            const isSubmissionReady = hasCode && !isRunning && !isSubmitting && !readOnly;
+            const isSubmissionReady = Boolean(canSubmit && hasCode && !isRunning && !isSubmitting && !readOnly);
 
             return (
               <button
@@ -287,7 +289,9 @@ export default function InterviewCodeEditor({
                     ? 'Executing code...'
                     : isSubmitting
                     ? 'Submitting solution...'
-                    : 'Write code to enable submission'
+                    : !hasCode
+                    ? 'Write code to enable submission'
+                    : 'Run Code successfully before submitting'
                 }
                 className={`flex items-center space-x-2 px-5 py-2 rounded-lg font-bold text-xs shadow-sm transition transform active:scale-95 ${ isSubmissionReady ? 'bg-white text-emerald-700 cursor-pointer border border-emerald-600' : 'bg-white text-slate-400 border border-slate-300 cursor-not-allowed opacity-60' }`}
               >

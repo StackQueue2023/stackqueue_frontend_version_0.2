@@ -82,6 +82,7 @@ export default function QuestionWorkspacePage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [runResult, setRunResult] = useState(null);
   const [canSubmit, setCanSubmit] = useState(false);
+  const [lastExecutedSnapshot, setLastExecutedSnapshot] = useState(null);
   const [customInput, setCustomInput] = useState('');
 
   const [submissionModalOpen, setSubmissionModalOpen] = useState(false);
@@ -99,6 +100,7 @@ export default function QuestionWorkspacePage() {
       setError(null);
       setRunResult(null);
       setCanSubmit(false);
+      setLastExecutedSnapshot(null);
       setCustomInput('');
 
       const res = await interviewApi.getQuestionById(id);
@@ -118,7 +120,7 @@ export default function QuestionWorkspacePage() {
         setLanguage(targetLang);
 
         const initialCode = q.submittedCode ||
-          (q.starterCode && q.starterCode[targetLang]) ||
+          MINIMAL_TEMPLATES[targetLang] ||
           getDomainStarterCode(q.domain, targetLang, q.title);
         setCode(initialCode);
       }
@@ -133,6 +135,7 @@ export default function QuestionWorkspacePage() {
   const handleCodeChange = (newCode) => {
     setCode(newCode);
     setCanSubmit(false);
+    setLastExecutedSnapshot(null);
     setRunResult(null);
   };
 
@@ -140,40 +143,68 @@ export default function QuestionWorkspacePage() {
     if (!availableLanguages.includes(newLang)) return;
     setLanguage(newLang);
     setCanSubmit(false);
+    setLastExecutedSnapshot(null);
     setRunResult(null);
 
-    const starter = (question?.starterCode && question.starterCode[newLang]) ||
+    const starter = MINIMAL_TEMPLATES[newLang] ||
       getDomainStarterCode(question?.domain, newLang, question?.title);
     setCode(starter);
   };
 
   const handleRun = async () => {
     if (!question) return;
+    const executedCode = code;
+    const executedLang = language;
     try {
       setIsRunning(true);
       setRunResult(null);
       setCanSubmit(false);
+      setLastExecutedSnapshot(null);
 
       const res = await interviewApi.runCode({
         questionId: question._id,
-        code,
-        language
+        code: executedCode,
+        language: executedLang
       });
 
       if (res.data?.success) {
         const resultData = res.data.data;
         setRunResult(resultData);
 
-        // Enable Submit ONLY if all required test cases passed!
-        if (resultData && resultData.allPassed === true) {
+        const failedStatuses = [
+          'COMPILE_ERROR',
+          'COMPILATION_ERROR',
+          'SYNTAX_ERROR',
+          'RUNTIME_ERROR',
+          'TIME_LIMIT_EXCEEDED',
+          'TIMEOUT',
+          'SECURITY_VIOLATION',
+          'ERROR'
+        ];
+        const statusUpper = String(resultData?.status || '').toUpperCase();
+        const hasExecutionError = Boolean(
+          !resultData ||
+          failedStatuses.includes(statusUpper) ||
+          resultData.error ||
+          (Array.isArray(resultData.testResults) &&
+            resultData.testResults.some(
+              (tr) => tr?.error && /compile|syntax|runtime|timeout|security|exception/i.test(String(tr.error))
+            ))
+        );
+
+        // Enable Submit only when compilation & execution succeed without errors
+        if (!hasExecutionError) {
           setCanSubmit(true);
+          setLastExecutedSnapshot({ code: executedCode, language: executedLang });
         } else {
           setCanSubmit(false);
+          setLastExecutedSnapshot(null);
         }
       }
     } catch (err) {
       console.error('Error running code:', err);
       setCanSubmit(false);
+      setLastExecutedSnapshot(null);
       setRunResult({
         status: 'RUNTIME_ERROR',
         allPassed: false,
@@ -231,7 +262,13 @@ export default function QuestionWorkspacePage() {
   };
 
   const handleSubmit = async () => {
-    if (!question || isSubmitting || isSubmittingRef.current || !code || !code.trim()) return;
+    const matchesLastRun = Boolean(
+      canSubmit &&
+      lastExecutedSnapshot &&
+      lastExecutedSnapshot.code === code &&
+      lastExecutedSnapshot.language === language
+    );
+    if (!question || isSubmitting || isSubmittingRef.current || !code || !code.trim() || !matchesLastRun) return;
     try {
       isSubmittingRef.current = true;
       setIsSubmitting(true);
@@ -458,7 +495,12 @@ export default function QuestionWorkspacePage() {
             onSubmit={handleSubmit}
             isRunning={isRunning}
             isSubmitting={isSubmitting}
-            canSubmit={canSubmit}
+            canSubmit={Boolean(
+              canSubmit &&
+              lastExecutedSnapshot &&
+              lastExecutedSnapshot.code === code &&
+              lastExecutedSnapshot.language === language
+            )}
             availableLanguages={availableLanguages}
             testCases={question.testCases || []}
             runResult={runResult}

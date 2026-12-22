@@ -2984,28 +2984,55 @@ export default function AdminResourceManagement({
                                             +{t.points || 10} pts
                                           </span>
 
-                                          {/* Verification Status Badge */}
-                                          {t.verificationStatus === 'flagged' ? (
-                                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
-                                              <AlertCircle className="w-3 h-3 text-rose-600" />
-                                              <span>Flagged Review</span>
-                                            </span>
-                                          ) : (t.isTested || t.verificationStatus === 'tested') ? (
-                                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
-                                              <CheckCircle2 className="w-3 h-3 text-teal-600" />
-                                              <span>Tested & Verified</span>
-                                            </span>
-                                          ) : t.verificationStatus === 'verified' ? (
-                                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
-                                              <Check className="w-3 h-3 text-emerald-600" />
-                                              <span>Verified</span>
-                                            </span>
-                                          ) : (
-                                            <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200 flex items-center gap-1">
-                                              <Clock className="w-3 h-3 text-slate-400" />
-                                              <span>Pending</span>
-                                            </span>
-                                          )}
+                                          {/* Verification Status Badge (Separated: Content Verified vs Solution Tested) */}
+                                          {(() => {
+                                            const tType = String(t.taskType || t.questionType || '').toLowerCase();
+                                            const eMeth = String(t.evaluationMethod || '').toLowerCase();
+                                            const isNonCodingTask = ['reading', 'mcq', 'conceptual', 'non_coding', 'theory'].includes(tType) ||
+                                              t.questionCategory === 'NON_CODING' ||
+                                              ['conceptual', 'mcq', 'reading', 'non_coding'].includes(eMeth);
+                                            const isSolutionTested = !isNonCodingTask && t.testingResult?.passed === true && t.verificationStatus !== 'failed' && !t.flagged;
+                                            const isTestFailed = t.verificationStatus === 'failed' || (t.testingResult && t.testingResult.passed === false && t.testingResult.executedAt);
+
+                                            if (t.verificationStatus === 'flagged' || t.flagged) {
+                                              return (
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 border border-rose-200 flex items-center gap-1">
+                                                  <AlertCircle className="w-3 h-3 text-rose-600" />
+                                                  <span>Flagged Review</span>
+                                                </span>
+                                              );
+                                            }
+                                            if (isTestFailed) {
+                                              return (
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-red-50 text-red-700 border border-red-200 flex items-center gap-1">
+                                                  <AlertCircle className="w-3 h-3 text-red-600" />
+                                                  <span>Test Failed</span>
+                                                </span>
+                                              );
+                                            }
+                                            if (isSolutionTested) {
+                                              return (
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-teal-50 text-teal-700 border border-teal-200 flex items-center gap-1">
+                                                  <CheckCircle2 className="w-3 h-3 text-teal-600" />
+                                                  <span>Solution Tested</span>
+                                                </span>
+                                              );
+                                            }
+                                            if (t.verificationStatus === 'verified' || t.verificationStatus === 'tested' || t.isTested) {
+                                              return (
+                                                <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 flex items-center gap-1">
+                                                  <Check className="w-3 h-3 text-emerald-600" />
+                                                  <span>Content Verified</span>
+                                                </span>
+                                              );
+                                            }
+                                            return (
+                                              <span className="text-[10px] font-black px-2 py-0.5 rounded-full bg-slate-50 text-slate-500 border border-slate-200 flex items-center gap-1">
+                                                <Clock className="w-3 h-3 text-slate-400" />
+                                                <span>Pending</span>
+                                              </span>
+                                            );
+                                          })()}
                                         </div>
 
                                         {t.description && t.description !== t.title && (
@@ -3221,9 +3248,24 @@ export default function AdminResourceManagement({
                             <span className={`text-[10px] font-black px-2 py-0.5 rounded ${ q.difficulty === 'Easy' ? 'bg-white text-emerald-700' : q.difficulty === 'Medium' ? 'bg-white text-amber-700' : 'bg-white text-rose-700' }`}>
                               {q.difficulty}
                             </span>
-                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${ q.verificationStatus === 'tested' ? 'bg-white text-blue-700 border border-blue-200' : q.verificationStatus === 'flagged' ? 'bg-white text-rose-700 border border-rose-200' : q.verificationStatus === 'verified' ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-white text-slate-600 border border-slate-200' }`}>
-                              {q.verificationStatus?.toUpperCase() || 'PENDING'}
-                            </span>
+                            {(() => {
+                              const isNonCod = ['reading', 'mcq', 'conceptual', 'non_coding'].includes(String(q.questionType || q.evaluationMethod || '').toLowerCase()) || q.questionCategory === 'NON_CODING';
+                              const solTested = !isNonCod && q.testingResult?.passed === true && q.verificationStatus !== 'failed' && !q.flagged;
+                              const label = (q.verificationStatus === 'flagged' || q.flagged)
+                                ? 'FLAGGED'
+                                : q.verificationStatus === 'failed'
+                                  ? 'FAILED'
+                                  : solTested
+                                    ? 'SOLUTION TESTED'
+                                    : (q.verificationStatus === 'verified' || q.verificationStatus === 'tested')
+                                      ? 'CONTENT VERIFIED'
+                                      : 'PENDING';
+                              return (
+                                <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${ solTested ? 'bg-white text-teal-700 border border-teal-200' : (q.verificationStatus === 'flagged' || q.flagged || q.verificationStatus === 'failed') ? 'bg-white text-rose-700 border border-rose-200' : label === 'CONTENT VERIFIED' ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-white text-slate-600 border border-slate-200' }`}>
+                                  {label}
+                                </span>
+                              );
+                            })()}
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto flex-wrap">
@@ -3392,9 +3434,24 @@ export default function AdminResourceManagement({
                             <span className="text-[10px] font-black px-2 py-0.5 rounded bg-white text-amber-700">
                               {m.difficulty}
                             </span>
-                            <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${ m.verificationStatus === 'flagged' ? 'bg-white text-rose-700 border border-rose-200' : m.verificationStatus === 'verified' || m.verificationStatus === 'tested' ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-white text-slate-600 border border-slate-200' }`}>
-                              {m.verificationStatus?.toUpperCase() || 'PENDING'}
-                            </span>
+                            {(() => {
+                              const isNonCod = ['reading', 'mcq', 'conceptual', 'non_coding'].includes(String(m.questionType || m.evaluationMethod || '').toLowerCase()) || m.questionCategory === 'NON_CODING';
+                              const solTested = !isNonCod && m.testingResult?.passed === true && m.verificationStatus !== 'failed' && !m.flagged;
+                              const label = (m.verificationStatus === 'flagged' || m.flagged)
+                                ? 'FLAGGED'
+                                : m.verificationStatus === 'failed'
+                                  ? 'FAILED'
+                                  : solTested
+                                    ? 'SOLUTION TESTED'
+                                    : (m.verificationStatus === 'verified' || m.verificationStatus === 'tested')
+                                      ? 'CONTENT VERIFIED'
+                                      : 'PENDING';
+                              return (
+                                <span className={`text-[10px] font-black px-2.5 py-0.5 rounded-full ${ solTested ? 'bg-white text-teal-700 border border-teal-200' : (m.verificationStatus === 'flagged' || m.flagged || m.verificationStatus === 'failed') ? 'bg-white text-rose-700 border border-rose-200' : label === 'CONTENT VERIFIED' ? 'bg-white text-emerald-700 border border-emerald-200' : 'bg-white text-slate-600 border border-slate-200' }`}>
+                                  {label}
+                                </span>
+                              );
+                            })()}
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0 self-end sm:self-auto flex-wrap">

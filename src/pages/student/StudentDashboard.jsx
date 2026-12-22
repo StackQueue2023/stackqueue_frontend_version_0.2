@@ -175,23 +175,21 @@ function CurrentDomainCard({ domain, course, enrolledItem, fallbackTutorName, an
 
   const statusBadgeClass =
     courseStatus === 'Completed'
-      ? 'bg-emerald-100 text-emerald-800 border-emerald-300'
-      : courseStatus === 'In Progress'
-        ? 'bg-blue-100 text-blue-800 border-blue-300'
-        : courseStatus === 'Discontinued'
-          ? 'bg-rose-100 text-rose-800 border-rose-300'
-          : 'bg-amber-100 text-amber-800 border-amber-300';
+      ? 'bg-gradient-to-r from-emerald-500 to-teal-600 text-white border-transparent shadow-2xs'
+      : courseStatus === 'Discontinued'
+        ? 'bg-gradient-to-r from-rose-500 to-pink-600 text-white border-transparent shadow-2xs'
+        : 'bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#9333EA] text-white border-transparent shadow-2xs';
 
   return (
     <div
       onClick={onClick}
-      className="cursor-pointer group relative overflow-hidden rounded-2xl border-2 border-blue-200 bg-white shadow-xs hover:shadow-lg hover:border-blue-400 transition-all duration-200"
+      className="cursor-pointer group relative overflow-hidden rounded-2xl border border-purple-200 bg-gradient-to-br from-pink-50 via-white to-purple-50 shadow-xs hover:shadow-lg hover:border-purple-400 transition-all duration-200"
     >
-      <div className="bg-blue-600 absolute top-0 left-0 bottom-0 w-2 rounded-l-2xl"/>
+      <div className="bg-gradient-to-b from-[#EC4899] via-[#DB2777] to-[#9333EA] absolute top-0 left-0 bottom-0 w-2 rounded-l-2xl"/>
 
       <div className="pl-6 pr-6 py-6 flex flex-col sm:flex-row sm:items-center justify-between gap-6">
         <div className="flex items-start gap-4 flex-1 min-w-0">
-          <div className="bg-blue-100 border border-blue-300 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+          <div className="bg-gradient-to-br from-pink-100 via-white to-purple-100 border border-purple-200 w-14 h-14 rounded-2xl flex items-center justify-center text-2xl shadow-sm shrink-0 group-hover:scale-105 transition-transform">
             {meta.icon}
           </div>
           <div className="flex-1 min-w-0">
@@ -199,56 +197,44 @@ function CurrentDomainCard({ domain, course, enrolledItem, fallbackTutorName, an
               <span className={`text-[10px] font-black uppercase tracking-widest px-2.5 py-0.5 rounded-full border ${statusBadgeClass}`}>
                 {courseStatus}
               </span>
-              <span className="text-[11px] font-semibold text-blue-700">
+              <span className="text-[11px] font-semibold text-purple-700">
                 {course?.durationText || (course?.durationWeeks ? `${course.durationWeeks} Weeks` : 'Curriculum')}
               </span>
             </div>
-            <h3 className="text-xl font-black text-[#0F172A] group-hover:text-[#0F172A] transition-colors truncate">
+            <h3 className="text-xl font-black text-slate-900 group-hover:text-purple-950 transition-colors truncate">
               {enrolledItem?.courseName || course?.title || `${meta.label} Full Stack Development`}
             </h3>
-            <p className="text-xs text-slate-700 mt-1 line-clamp-1">
+            <p className="text-xs text-slate-600 mt-1 line-clamp-1">
               {course?.description || `Master ${meta.label} from fundamentals to advanced tasks and real projects.`}
             </p>
 
             {/* Progress bar */}
             <div className="mt-4 space-y-1 max-w-md">
-              <div className="flex justify-between text-[11px] font-bold text-blue-800">
+              <div className="flex justify-between text-[11px] font-bold text-purple-900">
                 <span>Module Completion Progress</span>
-                <span className="text-blue-700">{pct}% Completed</span>
+                <span className="text-pink-600">{pct}% Completed</span>
               </div>
-              <ProgressBar pct={pct} colorClass={courseStatus === 'Completed' ? 'from-emerald-500 to-teal-500' : 'from-blue-600 to-indigo-600'}/>
+              <ProgressBar pct={pct} colorClass={courseStatus === 'Completed' ? 'from-emerald-500 to-teal-500' : 'from-[#EC4899] via-[#DB2777] to-[#9333EA]'}/>
             </div>
 
             {/* Stats row */}
             <div className="flex flex-wrap gap-4 mt-3.5 text-[11px] font-bold">
-              <span className="flex items-center gap-1 text-blue-900">
-                <User className="w-3.5 h-3.5 text-blue-600"/> Tutor: {tutorDisplay}
+              <span className="flex items-center gap-1 text-purple-950">
+                <User className="w-3.5 h-3.5 text-pink-600"/> Tutor: {tutorDisplay}
               </span>
-              <span className="flex items-center gap-1 text-blue-900">
-                <BookOpen className="w-3.5 h-3.5 text-blue-600"/> {completedModules}/{totalModules} Modules
+              <span className="flex items-center gap-1 text-purple-950">
+                <BookOpen className="w-3.5 h-3.5 text-purple-600"/> {completedModules}/{totalModules} Modules
               </span>
-              <span className="flex items-center gap-1 text-blue-900">
-                <Calendar className="w-3.5 h-3.5 text-blue-600"/> Completion: {completionDateText}
+              <span className="flex items-center gap-1 text-purple-950">
+                <Calendar className="w-3.5 h-3.5 text-purple-600"/> Completion: {completionDateText}
               </span>
             </div>
           </div>
         </div>
 
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 shrink-0 self-start sm:self-center">
-          <button
-            type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              const cId = course?._id || domain;
-              window.location.href = `/student/adaptive-questions/${cId}`;
-            }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-3 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-black text-xs shadow-md hover:shadow-lg transition cursor-pointer"
-          >
-            <Zap className="w-3.5 h-3.5 fill-amber-300 text-amber-300" />
-            <span>Adaptive Quiz / Code</span>
-          </button>
-          <div className="bg-blue-600 group-hover:bg-blue-700 flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-white font-bold text-xs transition shadow-md shrink-0">
+        {/* CTA Button */}
+        <div className="flex items-center shrink-0 self-start sm:self-center">
+          <div className="bg-gradient-to-r from-[#DB2777] to-[#9333EA] group-hover:from-[#EC4899] group-hover:to-[#7E22CE] flex items-center justify-center gap-2 px-5 py-3 rounded-xl text-white font-bold text-xs transition shadow-md shrink-0">
             <span>View Syllabus & Tasks</span>
             <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform"/>
           </div>
