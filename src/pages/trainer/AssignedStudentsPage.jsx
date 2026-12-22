@@ -36,10 +36,10 @@ export default function AssignedStudentsPage() {
   const [confirmingCourseCompletion, setConfirmingCourseCompletion] = useState(false);
   const [submittingCourseCompletion, setSubmittingCourseCompletion] = useState(false);
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async ({ silent = false } = {}) => {
+    if (!silent) setLoading(true);
     try {
-      const res = await api.get('/trainer/students');
+      const res = await api.get('/trainer/students', { params: { _t: Date.now() } });
       if (res.data.success) {
         const rawData = res.data;
         const studentsList = Array.isArray(rawData.data) ? rawData.data : [];
@@ -202,15 +202,44 @@ export default function AssignedStudentsPage() {
         status: newStatus
       });
       if (res.data.success) {
-        setStudentModules(prev =>
-          prev.map(m => m._id === moduleId ? { ...m, status: newStatus, isLocked: newStatus === 'not_started' } : m)
+        const updatedModules = studentModules.map(m =>
+          m._id === moduleId ? { ...m, status: newStatus, isLocked: newStatus === 'not_started' } : m
         );
+        setStudentModules(updatedModules);
+
+        const newCompletedCount = updatedModules.filter(m => m.status === 'completed').length;
+        const newTotalCount = updatedModules.length;
+        const newPendingCount = Math.max(0, newTotalCount - newCompletedCount);
+        const newProgressPct = newTotalCount > 0 ? Math.round((newCompletedCount / newTotalCount) * 100) : 0;
+        const targetCourseId = String(selectedStudent.courseId || '');
+
+        setCourses(prevCourses =>
+          prevCourses.map(c => {
+            if (targetCourseId && String(c.courseId) !== targetCourseId) return c;
+            return {
+              ...c,
+              students: (c.students || []).map(st => {
+                const stUid = String(st.userId?._id || st.userId || '');
+                if (stUid !== String(studentUserId)) return st;
+                return {
+                  ...st,
+                  completedModules: newCompletedCount,
+                  pendingModules: newPendingCount,
+                  totalModules: newTotalCount,
+                  courseProgress: newProgressPct,
+                  allModulesCompleted: newTotalCount > 0 && newCompletedCount >= newTotalCount
+                };
+              })
+            };
+          })
+        );
+
         setStudentStatusMessage({
           type: 'success',
           text: `Module updated to "${newStatus.replace('_', ' ').toUpperCase()}" for this student.`
         });
         setTimeout(() => setStudentStatusMessage(null), 4000);
-        loadData();
+        await loadData({ silent: true });
       }
     } catch (err) {
       console.error('Failed to update student module status:', err);

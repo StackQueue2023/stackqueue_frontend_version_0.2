@@ -353,7 +353,7 @@ export default function ProgrammingGamesPage() {
                 </span>
               </div>
               <h3 className="text-base font-bold text-slate-900 mt-0.5">
-                Q{dailyChallenge.question.questionNumber}: {dailyChallenge.question.title}
+                {dailyChallenge.question.title}
               </h3>
               <div className="text-xs text-slate-600 line-clamp-1 mt-0.5">
                 <MarkdownRenderer content={dailyChallenge.question.problemStatement} compact />

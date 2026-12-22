@@ -48,7 +48,7 @@ function CircleRing({ pct = 0, label, sub, size = 135, stroke = 12, color = '#8B
             strokeDasharray={`${dash} ${circ}`}
             transform={`rotate(-90 ${size/2} ${size/2})`}
             style={{ transition: 'stroke-dasharray 1s ease' }}/>
-          <text x="50%" y="46%" textAnchor="middle" dominantBaseline="middle"
+          <text x="50%" y={sub ? "46%" : "50%"} textAnchor="middle" dominantBaseline="middle"
             fontSize={size * 0.2} fontWeight="900" fill={color}>
             {pct}%
           </text>
@@ -323,8 +323,18 @@ export default function CourseDetailsPage() {
   const totalTasks       = analytics?.totalTasks || 0;
   const completedTasks   = isCompletedCourse ? totalTasks : (analytics?.completedTasks || 0);
   const totalPoints      = isCompletedCourse ? Math.max(analytics?.totalPoints || 0, totalTasks * 10, 350) : (analytics?.totalPoints || 0);
-  const syllabusProgress = isCompletedCourse ? 100 : (analytics?.syllabusProgress || 0);
-  const overallProgress  = isCompletedCourse ? 100 : (analytics?.overallProgress || 0);
+  const totalModulesCount = modules.length;
+  const completedModulesCount = isCompletedCourse
+    ? totalModulesCount
+    : modules.filter((m) => m.status === 'completed').length;
+  const syllabusProgress = isCompletedCourse
+    ? 100
+    : (totalModulesCount > 0
+        ? Number(((completedModulesCount / totalModulesCount) * 100).toFixed(2))
+        : (analytics?.syllabusProgress || 0));
+  const overallProgress  = isCompletedCourse
+    ? 100
+    : (totalModulesCount > 0 ? syllabusProgress : (analytics?.overallProgress || 0));
 
   const taskPct = isCompletedCourse ? 100 : (totalTasks > 0 ? Math.round((completedTasks / totalTasks) * 100) : 0);
   const maxPossiblePoints = totalTasks * 10;
@@ -454,7 +464,6 @@ export default function CourseDetailsPage() {
           <CircleRing
             pct={syllabusProgress}
             label="Syllabus"
-            sub={`${completedTasks}/${totalTasks}`}
             color={meta.ring}
             size={135} stroke={12}
           />

@@ -154,7 +154,7 @@ export default function DailyChallengePage() {
                 </span>
               </div>
               <h3 className="text-base font-bold text-slate-900 mt-1">
-                {questionData ? `Q${questionData.questionNumber}: ${questionData.title}` : 'Q25: First Non-Repeating Character'}
+                {questionData ? questionData.title : 'First Non-Repeating Character'}
               </h3>
               <div className="text-xs text-slate-600 line-clamp-1 mt-0.5">
                 <MarkdownRenderer content={questionData?.problemStatement || 'Find first character that occurs only once. Return "$" if none.'} compact />
