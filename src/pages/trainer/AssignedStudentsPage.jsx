@@ -689,7 +689,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'not_started')}
                           title="Lock module for all batch students"
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'bg-violet-100 text-violet-900 border-violet-500 shadow-xs ring-2 ring-violet-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'not_started'
+                              ? { backgroundColor: '#E9D5FF', color: '#6B21A8', borderColor: '#9333EA' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'shadow-xs ring-2 ring-purple-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <Lock className="w-3.5 h-3.5" />
                           <span>Locked</span>
@@ -701,7 +706,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'processing')}
                           title="Unlock module for all batch students"
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'bg-blue-100 text-blue-900 border-blue-500 shadow-xs ring-2 ring-blue-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'processing'
+                              ? { backgroundColor: '#BFDBFE', color: '#1D4ED8', borderColor: '#3B82F6' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'shadow-xs ring-2 ring-blue-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <Unlock className="w-3.5 h-3.5" />
                           <span>Processing</span>
@@ -713,7 +723,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'completed')}
                           title="Mark module completed for batch"
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'bg-emerald-100 text-emerald-900 border-emerald-500 shadow-xs ring-2 ring-emerald-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'completed'
+                              ? { backgroundColor: '#BBF7D0', color: '#166534', borderColor: '#16A34A' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'shadow-xs ring-2 ring-emerald-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Completed</span>
@@ -912,7 +927,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'not_started')}
                           title="Lock module"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'bg-violet-100 text-violet-900 border-violet-500 shadow-xs ring-2 ring-violet-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'not_started'
+                              ? { backgroundColor: '#E9D5FF', color: '#6B21A8', borderColor: '#9333EA' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'shadow-xs ring-2 ring-purple-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <Lock className="w-3 h-3" />
                           <span>Locked</span>
@@ -923,7 +943,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'processing')}
                           title="Unlock module"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'bg-blue-100 text-blue-900 border-blue-500 shadow-xs ring-2 ring-blue-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'processing'
+                              ? { backgroundColor: '#BFDBFE', color: '#1D4ED8', borderColor: '#3B82F6' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'shadow-xs ring-2 ring-blue-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <Unlock className="w-3 h-3" />
                           <span>Processing</span>
@@ -934,7 +959,12 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'completed')}
                           title="Mark completed"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'bg-emerald-100 text-emerald-900 border-emerald-500 shadow-xs ring-2 ring-emerald-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
+                          style={
+                            status === 'completed'
+                              ? { backgroundColor: '#BBF7D0', color: '#166534', borderColor: '#16A34A' }
+                              : { backgroundColor: '#FFFFFF', color: '#475569', borderColor: '#E2E8F0' }
+                          }
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'shadow-xs ring-2 ring-emerald-400/30' : 'hover:bg-slate-50' }`}
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Completed</span>

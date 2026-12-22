@@ -72,6 +72,8 @@ export default function QuestionWorkspaceModal({
   const [screenshotData, setScreenshotData] = useState(task?.submittedScreenshot || '');
 
   const [isRunning, setIsRunning] = useState(false);
+  const [isCustomRunning, setIsCustomRunning] = useState(false);
+  const [customInput, setCustomInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [runResults, setRunResults] = useState(null);
   const [lastExecutedCode, setLastExecutedCode] = useState(null);
@@ -161,6 +163,7 @@ export default function QuestionWorkspaceModal({
     setLastExecutedTaskId(null);
     setRunResults(null);
     setSubmissionFeedback(null);
+    setCustomInput('');
   }, [task, domain, targetLang]);
 
   const handleCodeChange = (newCode) => {
@@ -230,6 +233,41 @@ export default function QuestionWorkspaceModal({
       setLastExecutedTaskId(null);
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const handleRunCustom = async () => {
+    if (!customInput.trim()) return;
+    setIsCustomRunning(true);
+    setSubmissionFeedback(null);
+    try {
+      const runUrl = task.isModuleQuestion
+        ? `/domain/questions/${task._id}/run`
+        : `/domain/tasks/${task._id}/run`;
+      const res = await api.post(runUrl, {
+        code,
+        language: selectedLanguage,
+        customInput
+      });
+      const dataPayload = res.data?.data || res.data;
+      if (res.data.success && dataPayload) {
+        setRunResults(dataPayload);
+      } else {
+        setRunResults({
+          allPassed: false,
+          compilationError: res.data.message || 'Custom execution failed',
+          testResults: [{ caseNumber: 1, passed: false, error: res.data.message || 'Custom execution failed' }]
+        });
+      }
+    } catch (err) {
+      const errMsg = err.response?.data?.message || err.message || 'Custom execution error';
+      setRunResults({
+        allPassed: false,
+        compilationError: errMsg,
+        testResults: [{ caseNumber: 1, passed: false, error: errMsg }]
+      });
+    } finally {
+      setIsCustomRunning(false);
     }
   };
 
@@ -834,9 +872,12 @@ export default function QuestionWorkspaceModal({
                 onSubmit={handleSubmit}
                 language={selectedLanguage}
                 onLanguageChange={handleLanguageChange}
-                isRunning={isRunning}
+                isRunning={isRunning || isCustomRunning}
                 isSubmitting={isSubmitting}
                 canSubmit={canSubmit}
+                customInput={customInput}
+                onCustomInputChange={setCustomInput}
+                onRunCustom={handleRunCustom}
                 runResult={
                   runResults
                     ? {
