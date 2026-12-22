@@ -71,7 +71,7 @@ export default function MarkdownRenderer({ content = '', className = '', compact
                 {children}
               </code>
             ) : (
-              <pre className="p-3 rounded-xl bg-slate-900 text-slate-100 font-mono text-xs overflow-x-auto my-2">
+              <pre className="p-3 rounded-xl bg-gradient-to-r from-[#EC4899] via-[#DB2777] to-[#9333EA] text-white font-mono text-xs overflow-x-auto my-2 shadow-sm">
                 <code>{children}</code>
               </pre>
             ),

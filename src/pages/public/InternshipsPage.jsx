@@ -18,7 +18,6 @@ export default function InternshipsPage() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('All');
-  const [selectedMode, setSelectedMode] = useState('All');
   const [selectedDomainModal, setSelectedDomainModal] = useState(null);
 
   const categories = [
@@ -36,8 +35,6 @@ export default function InternshipsPage() {
     'Quality Assurance'
   ];
 
-  const modes = ['All', 'Hybrid', 'Online', 'Offline'];
-
   useEffect(() => {
     async function fetchInternships() {
       setLoading(true);
@@ -45,7 +42,6 @@ export default function InternshipsPage() {
         const params = {};
         if (search) params.search = search;
         if (selectedCategory !== 'All') params.category = selectedCategory;
-        if (selectedMode !== 'All') params.mode = selectedMode;
 
         const res = await api.get('/portal/internships', { params });
         if (res.data.success) {
@@ -58,7 +54,7 @@ export default function InternshipsPage() {
       }
     }
     fetchInternships();
-  }, [search, selectedCategory, selectedMode]);
+  }, [search, selectedCategory]);
 
   return (
     <div className="space-y-8 py-8 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -113,25 +109,11 @@ export default function InternshipsPage() {
             </select>
           </div>
 
-          <div className="flex items-center space-x-2">
-            <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">Mode:</span>
-            <select
-              value={selectedMode}
-              onChange={(e) => setSelectedMode(e.target.value)}
-              className="text-xs font-semibold bg-white border border-emerald-200 rounded-lg px-2.5 py-1.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-            >
-              {modes.map((m) => (
-                <option key={m} value={m}>{m}</option>
-              ))}
-            </select>
-          </div>
-
-          {(search || selectedCategory !== 'All' || selectedMode !== 'All') && (
+          {(search || selectedCategory !== 'All') && (
             <button
               onClick={() => {
                 setSearch('');
                 setSelectedCategory('All');
-                setSelectedMode('All');
               }}
               className="text-[11px] font-bold text-emerald-700 hover:text-emerald-800 underline"
             >

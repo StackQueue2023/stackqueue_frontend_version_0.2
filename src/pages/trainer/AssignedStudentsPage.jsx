@@ -689,7 +689,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'not_started')}
                           title="Lock module for all batch students"
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'not_started' ? 'bg-white text-blue-800 shadow-xs ring-2 ring-slate-400/40 border border-[#9333EA]' : 'bg-white hover:bg-white text-slate-600 border border-blue-200' }`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'bg-violet-100 text-violet-900 border-violet-500 shadow-xs ring-2 ring-violet-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <Lock className="w-3.5 h-3.5" />
                           <span>Locked</span>
@@ -701,7 +701,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'processing')}
                           title="Unlock module for all batch students"
-                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'processing' ? 'bg-white text-blue-800 shadow-xs ring-2 ring-purple-400/40 border border-[#9333EA]' : 'bg-white hover:bg-white text-blue-800 border border-blue-200' }`}
+                          className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'bg-blue-100 text-blue-900 border-blue-500 shadow-xs ring-2 ring-blue-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <Unlock className="w-3.5 h-3.5" />
                           <span>Processing</span>
@@ -713,7 +713,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateBatchModuleStatus(mod._id, 'completed')}
                           title="Mark module completed for batch"
-                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'completed' ? 'bg-white text-emerald-700 shadow-xs ring-2 ring-emerald-400/40 border border-emerald-600' : 'bg-white hover:bg-white text-emerald-700 border border-emerald-200' }`}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'bg-emerald-100 text-emerald-900 border-emerald-500 shadow-xs ring-2 ring-emerald-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <CheckCircle2 className="w-3.5 h-3.5" />
                           <span>Completed</span>
@@ -912,7 +912,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'not_started')}
                           title="Lock module"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'not_started' ? 'bg-white text-blue-800 shadow-xs border border-[#9333EA]' : 'bg-white hover:bg-white text-slate-600 border border-blue-200' }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'not_started' ? 'bg-violet-100 text-violet-900 border-violet-500 shadow-xs ring-2 ring-violet-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <Lock className="w-3 h-3" />
                           <span>Locked</span>
@@ -923,7 +923,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'processing')}
                           title="Unlock module"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'processing' ? 'bg-white text-blue-800 shadow-xs border border-[#9333EA]' : 'bg-white hover:bg-white text-blue-800 border border-blue-200' }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'processing' ? 'bg-blue-100 text-blue-900 border-blue-500 shadow-xs ring-2 ring-blue-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <Unlock className="w-3 h-3" />
                           <span>Processing</span>
@@ -934,7 +934,7 @@ export default function AssignedStudentsPage() {
                           disabled={isUpdating}
                           onClick={() => handleUpdateStudentModuleStatus(mod._id, 'completed')}
                           title="Mark completed"
-                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer ${ status === 'completed' ? 'bg-white text-emerald-700 shadow-xs border border-emerald-600' : 'bg-white hover:bg-white text-emerald-700 border border-emerald-200' }`}
+                          className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1 cursor-pointer border ${ status === 'completed' ? 'bg-emerald-100 text-emerald-900 border-emerald-500 shadow-xs ring-2 ring-emerald-400/30' : 'bg-white hover:bg-slate-50 text-slate-600 border-slate-200' }`}
                         >
                           <CheckCircle2 className="w-3 h-3" />
                           <span>Completed</span>

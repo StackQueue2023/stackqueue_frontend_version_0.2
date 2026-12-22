@@ -548,42 +548,6 @@ export default function QuestionWorkspaceModal({
                     <MarkdownRenderer content={task.problemStatement || task.description} />
                   </div>
 
-                  {/* Input Format */}
-                  {task.inputFormat && (
-                    <div className="space-y-1">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        Input Format
-                      </h4>
-                      <div className="p-3 bg-white border border-blue-200 rounded-xl text-xs text-slate-700 font-mono">
-                        {task.inputFormat}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Output Format */}
-                  {task.outputFormat && (
-                    <div className="space-y-1">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        Output Format
-                      </h4>
-                      <div className="p-3 bg-white border border-blue-200 rounded-xl text-xs text-slate-700 font-mono">
-                        {task.outputFormat}
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Constraints */}
-                  {task.constraints && (
-                    <div className="space-y-1">
-                      <h4 className="text-[11px] font-bold uppercase tracking-wider text-slate-500">
-                        Constraints
-                      </h4>
-                      <div className="p-3 bg-white border border-blue-200 rounded-xl text-xs text-slate-700 font-mono">
-                        {task.constraints}
-                      </div>
-                    </div>
-                  )}
-
                   {/* Examples / Sample Input & Output (Coding & Database tasks only) */}
                   {questionCategory !== 'NON_CODING' && (() => {
                     const firstTc = Array.isArray(task.testCases) && task.testCases.length > 0 ? task.testCases[0] : null;
