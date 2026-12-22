@@ -839,6 +839,10 @@ export default function AdminLmsManagementPage() {
       setFeedback({ type: 'error', message: 'Batch Code is required.' });
       return;
     }
+    if (!batchForm.courseId) {
+      setFeedback({ type: 'error', message: 'Please select a Course / Domain for the batch.' });
+      return;
+    }
     setSubmittingBatch(true);
     setFeedback(null);
     try {
@@ -2496,7 +2500,10 @@ export default function AdminLmsManagementPage() {
                   </label>
                   <select
                     value={batchForm.courseId}
-                    onChange={(e) => setBatchForm({ ...batchForm, courseId: e.target.value })}
+                    onChange={(e) => {
+                      setBatchForm({ ...batchForm, courseId: e.target.value, studentIds: [] });
+                      setBatchStudentSearch('');
+                    }}
                     className="w-full text-xs font-semibold bg-white border border-slate-300 rounded-xl px-3 py-2 text-slate-800 focus:ring-2 focus:ring-purple-500 focus:outline-none"
                   >
                     <option value="">Select Course / Domain</option>
@@ -2601,38 +2608,75 @@ export default function AdminLmsManagementPage() {
                 />
 
                 <div className="max-h-40 overflow-y-auto border border-blue-200 rounded-xl p-2 bg-white space-y-1">
-                  {students.filter(st => {
-                    const u = st.userId || {};
-                    const q = batchStudentSearch.toLowerCase();
-                    return !q || (u.name || '').toLowerCase().includes(q) || (st.studentId || '').toLowerCase().includes(q);
-                  }).map(st => {
-                    const uId = st.userId?._id || st._id;
-                    const isChecked = batchForm.studentIds.includes(uId);
-                    return (
-                      <label key={st._id} className="flex items-center justify-between p-2 bg-white rounded-lg border border-blue-200 hover:bg-white transition cursor-pointer">
-                        <div className="flex items-center space-x-2">
-                          <input
-                            type="checkbox"
-                            checked={isChecked}
-                            onChange={() => {
-                              setBatchForm(prev => ({
-                                ...prev,
-                                studentIds: isChecked
-                                  ? prev.studentIds.filter(id => id !== uId)
-                                  : [...prev.studentIds, uId]
-                              }));
-                            }}
-                            className="rounded text-blue-800 focus:ring-purple-500 h-3.5 w-3.5"
-                          />
-                          <div>
-                            <span className="font-bold text-slate-900 block leading-tight">{st.userId?.name}</span>
-                            <span className="text-[10px] font-mono text-blue-800">{st.studentId || st.userId?.studentId}</span>
-                          </div>
+                  {(() => {
+                    if (!batchForm.courseId) {
+                      return (
+                        <div className="py-6 text-center text-xs text-slate-400 font-medium">
+                          Select a Course / Domain above to view students enrolled in that course.
                         </div>
-                        <span className="text-[10px] text-slate-500 font-mono">{st.userId?.email}</span>
-                      </label>
-                    );
-                  })}
+                      );
+                    }
+                    const selectedCid = String(batchForm.courseId);
+                    const courseStudents = students.filter(st => {
+                      const sType = st.userId?.studentType || st.studentType;
+                      if (sType === 'COLLEGE_TRAINING') return false;
+                      const eStatus = st.enrollmentStatus || st.courseStatus || '';
+                      if (eStatus === 'Discontinued' || eStatus === 'Course Discontinued') return false;
+                      const stCid = String(st.enrolledCourseId?._id || st.enrolledCourseId || st.courseId || '');
+                      if (stCid === selectedCid) return true;
+                      if (!stCid && Array.isArray(st.enrolledCourses)) {
+                        return st.enrolledCourses.some(ec => String(ec.courseId?._id || ec.courseId) === selectedCid);
+                      }
+                      return false;
+                    });
+                    const q = batchStudentSearch.trim().toLowerCase();
+                    const filteredCourseStudents = courseStudents.filter(st => {
+                      if (!q) return true;
+                      const u = st.userId || {};
+                      return (
+                        (u.name || '').toLowerCase().includes(q) ||
+                        (st.studentId || u.studentId || '').toLowerCase().includes(q) ||
+                        (u.email || '').toLowerCase().includes(q)
+                      );
+                    });
+                    if (filteredCourseStudents.length === 0) {
+                      return (
+                        <div className="py-6 text-center text-xs text-slate-400 font-medium">
+                          {courseStudents.length === 0
+                            ? 'No students enrolled in the selected course.'
+                            : 'No matching students found in the selected course.'}
+                        </div>
+                      );
+                    }
+                    return filteredCourseStudents.map(st => {
+                      const uId = st.userId?._id || st._id;
+                      const isChecked = batchForm.studentIds.includes(uId);
+                      return (
+                        <label key={st._id} className="flex items-center justify-between p-2 bg-white rounded-lg border border-blue-200 hover:bg-white transition cursor-pointer">
+                          <div className="flex items-center space-x-2">
+                            <input
+                              type="checkbox"
+                              checked={isChecked}
+                              onChange={() => {
+                                setBatchForm(prev => ({
+                                  ...prev,
+                                  studentIds: isChecked
+                                    ? prev.studentIds.filter(id => id !== uId)
+                                    : [...prev.studentIds, uId]
+                                }));
+                              }}
+                              className="rounded text-blue-800 focus:ring-purple-500 h-3.5 w-3.5"
+                            />
+                            <div>
+                              <span className="font-bold text-slate-900 block leading-tight">{st.userId?.name}</span>
+                              <span className="text-[10px] font-mono text-blue-800">{st.studentId || st.userId?.studentId}</span>
+                            </div>
+                          </div>
+                          <span className="text-[10px] text-slate-500 font-mono">{st.userId?.email}</span>
+                        </label>
+                      );
+                    });
+                  })()}
                 </div>
               </div>
 
