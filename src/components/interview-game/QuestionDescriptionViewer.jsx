@@ -104,9 +104,11 @@ export default function QuestionDescriptionViewer({ question }) {
     if (!text) return '';
     let s = String(text).replace(/\r\n/g, '\n').replace(/\r/g, '\n');
 
-    // Remove Conceptual Question & Syllabus Focus blocks
-    s = s.replace(/(?:^|\n)###\s*Conceptual Question:[^\n]*\n[\s\S]*?(?=\n###|\n\*\*Syllabus Focus|\nInput Format|$)/gi, '\n');
-    s = s.replace(/(?:^|\n)(?:###\s*)?(?:\*\*)?Syllabus Focus(?:\*\*)?\s*:?[\s\S]*?(?=\n###|\nInput Format|\nOutput Format|$)/gi, '\n');
+    // Remove Conceptual Question, Syllabus Focus, Syllabus Alignment, Objective, and Problem Context blocks
+    s = s.replace(/(?:^|\n)###\s*Conceptual Question:[^\n]*\n[\s\S]*?(?=\n###|\n\*\*Syllabus|\nInput Format|$)/gi, '\n');
+    s = s.replace(/(?:^|\n)(?:###\s*)?(?:\*\*)?Syllabus (?:Focus|Alignment)(?:\*\*)?\s*:?[\s\S]*?(?=\n###|\nInput Format|\nOutput Format|$)/gi, '\n');
+    s = s.replace(/(?:^|\n)(?:###\s*)?(?:\*\*)?Objective(?:\*\*)?\s*:?[\s\S]*?(?=\n###|\n\*\*Syllabus|\nInput Format|\nOutput Format|$)/gi, '\n');
+    s = s.replace(/(?:^|\n)(?:###\s*)?(?:\*\*)?Problem Context(?:\*\*)?\s*:?\s*This problem evaluates[^\n]*/gi, '\n');
 
     // Remove individual syllabus metadata bullet lines if any remain
     s = s.replace(/^[•\-*]\s*(?:Course|Technology|Module\s*\[\d+\]|Exact Topic|Difficulty)\s*:.*$/gim, '');
@@ -180,11 +182,17 @@ export default function QuestionDescriptionViewer({ question }) {
   const structuredSections = parseStructuredSections(cleanedStatement);
   const isUnwantedSection = (sec) => {
     const t = String(sec?.title || '').toLowerCase();
+    const b = String(sec?.body || '').trim();
     return (
       t.includes('conceptual question') ||
       t.includes('syllabus focus') ||
+      t.includes('syllabus alignment') ||
+      t.includes('problem context') ||
+      t.includes('objective') ||
       t.includes('module knowledge') ||
-      t.includes('module assessment')
+      t.includes('module assessment') ||
+      /^Problem Context\b/i.test(b) ||
+      /^This problem evaluates\b/i.test(b)
     );
   };
   const filteredSections = structuredSections

@@ -12,6 +12,7 @@ import {
   Zap
 } from 'lucide-react';
 import interviewApi from '../../api/interviewApi';
+import { normalizeErrorText, normalizeRunResult } from '../../utils/formatRunError';
 import { useAuth } from '../../context/AuthContext';
 import InterviewCodeEditor, { MINIMAL_TEMPLATES } from '../../components/interview-game/InterviewCodeEditor';
 import SubmissionResultModal from '../../components/interview-game/SubmissionResultModal';
@@ -238,21 +239,22 @@ export default function QuestionWorkspacePage() {
       });
 
       if (res.data?.success) {
-        setRunResult(res.data.data);
+        setRunResult(normalizeRunResult(res.data.data));
       }
     } catch (err) {
       console.error('Error running custom input:', err);
+      const errMsg = normalizeErrorText(err.response?.data?.message || err.response?.data?.error || err.message) || 'Custom execution error';
       setRunResult({
         status: 'RUNTIME_ERROR',
         allPassed: false,
         passedTests: 0,
         totalTests: 1,
-        error: err.response?.data?.message || err.message || 'Custom execution error',
+        error: errMsg,
         testResults: [
           {
             caseNumber: 1,
             passed: false,
-            error: err.response?.data?.message || err.message || 'Custom execution error'
+            error: errMsg
           }
         ]
       });
@@ -381,9 +383,6 @@ export default function QuestionWorkspacePage() {
           </div>
 
           <div className="flex items-center space-x-2 min-w-0">
-            <span className="font-mono font-bold text-purple-700 text-xs shrink-0">
-              Q{question.questionNumber}
-            </span>
             <h1 className="font-black text-slate-900 truncate text-xs sm:text-sm">
               {question.title}
             </h1>

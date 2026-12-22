@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { CheckCircle2, XCircle, Clock, Terminal, Play, AlertTriangle, AlertCircle, ShieldAlert } from 'lucide-react';
+import { normalizeErrorText } from '../../utils/formatRunError';
 
 export default function TestCasePanel({
   testCases = [],
@@ -117,7 +118,7 @@ export default function TestCasePanel({
                 </div>
                 {results[0].error ? (
                   <pre className="bg-white border border-rose-200 rounded-xl p-3 text-rose-800 font-mono text-xs whitespace-pre-wrap overflow-x-auto">
-                    {results[0].error}
+                    {normalizeErrorText(results[0].error)}
                   </pre>
                 ) : (
                   <pre className="bg-white text-emerald-400 border border-slate-800 rounded-xl p-3 font-mono text-xs whitespace-pre-wrap overflow-x-auto">
@@ -150,7 +151,7 @@ export default function TestCasePanel({
                       <span>{globalStatus.replace(/_/g, ' ')}</span>
                     </div>
                     <pre className="bg-white/80 border border-rose-200 rounded-lg p-3 text-rose-800 text-xs font-mono whitespace-pre-wrap overflow-x-auto max-h-48 leading-relaxed">
-                      {runResult.error}
+                      {normalizeErrorText(runResult.error)}
                     </pre>
                   </div>
                 )}
@@ -180,7 +181,7 @@ export default function TestCasePanel({
                     </div>
                     {currentResult.error && globalStatus !== 'COMPILATION_ERROR' && (
                       <span className="text-[11px] text-rose-700 font-mono">
-                        {currentResult.error}
+                        {normalizeErrorText(currentResult.error)}
                       </span>
                     )}
                   </div>

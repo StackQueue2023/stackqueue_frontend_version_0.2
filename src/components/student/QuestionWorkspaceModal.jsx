@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import InterviewCodeEditor from '../interview-game/InterviewCodeEditor';
 import { MINIMAL_TEMPLATES, getStudentAllowedLanguages, DOMAIN_TO_LANG } from '../../utils/studentLanguages';
+import { normalizeErrorText, normalizeRunResult } from '../../utils/formatRunError';
 
 export default function QuestionWorkspaceModal({
   task,
@@ -197,11 +198,12 @@ export default function QuestionWorkspaceModal({
       });
       const dataPayload = res.data?.data || res.data;
       if (res.data.success && dataPayload) {
-        setRunResults(dataPayload);
+        const normalized = normalizeRunResult(dataPayload);
+        setRunResults(normalized);
         setActiveTab('results');
         setSelectedTestCaseIdx(0);
 
-        if (dataPayload.allPassed) {
+        if (normalized.allPassed) {
           setLastExecutedCode(code);
           setLastExecutedLang(selectedLanguage);
           setLastExecutedTaskId(task._id);
@@ -213,7 +215,7 @@ export default function QuestionWorkspaceModal({
       } else {
         setRunResults({
           allPassed: false,
-          compilationError: res.data.message || 'Execution failed',
+          compilationError: normalizeErrorText(res.data?.message || res.data?.error) || 'Execution failed',
           testResults: []
         });
         setActiveTab('results');
@@ -222,9 +224,10 @@ export default function QuestionWorkspaceModal({
         setLastExecutedTaskId(null);
       }
     } catch (err) {
+      const errMsg = normalizeErrorText(err.response?.data?.message || err.response?.data?.error || err.message) || 'Execution error';
       setRunResults({
         allPassed: false,
-        compilationError: err.response?.data?.message || err.message || 'Execution error',
+        compilationError: errMsg,
         testResults: []
       });
       setActiveTab('results');
@@ -251,16 +254,17 @@ export default function QuestionWorkspaceModal({
       });
       const dataPayload = res.data?.data || res.data;
       if (res.data.success && dataPayload) {
-        setRunResults(dataPayload);
+        setRunResults(normalizeRunResult(dataPayload));
       } else {
+        const errMsg = normalizeErrorText(res.data?.message || res.data?.error) || 'Custom execution failed';
         setRunResults({
           allPassed: false,
-          compilationError: res.data.message || 'Custom execution failed',
-          testResults: [{ caseNumber: 1, passed: false, error: res.data.message || 'Custom execution failed' }]
+          compilationError: errMsg,
+          testResults: [{ caseNumber: 1, passed: false, error: errMsg }]
         });
       }
     } catch (err) {
-      const errMsg = err.response?.data?.message || err.message || 'Custom execution error';
+      const errMsg = normalizeErrorText(err.response?.data?.message || err.response?.data?.error || err.message) || 'Custom execution error';
       setRunResults({
         allPassed: false,
         compilationError: errMsg,
@@ -708,8 +712,8 @@ export default function QuestionWorkspaceModal({
                         <XCircle className="w-4 h-4" />
                         <span>Compilation / Runtime Error</span>
                       </div>
-                      <pre className="bg-white p-4 text-rose-300 rounded-xl text-xs font-mono overflow-x-auto whitespace-pre-wrap border border-rose-900/50">
-                        {runResults.compilationError}
+                      <pre className="bg-white p-4 text-rose-700 rounded-xl text-xs font-mono overflow-x-auto whitespace-pre-wrap border border-rose-200">
+                        {normalizeErrorText(runResults.compilationError)}
                       </pre>
                     </div>
                   ) : (
