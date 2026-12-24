@@ -24,12 +24,15 @@ import {
   X
 } from 'lucide-react';
 
+import { useNotification } from '../../context/NotificationContext';
+
 export default function CollegeTrainingSyllabusManager({
   batchId,
   batch,
   college,
   onRefreshBatch
 }) {
+  const { showConfirm, toast } = useNotification();
   const [syllabus, setSyllabus] = useState(null);
   const [modulesData, setModulesData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -345,15 +348,25 @@ export default function CollegeTrainingSyllabusManager({
 
   // Delete Question
   const handleDeleteQuestion = async (questionId) => {
-    if (!window.confirm('Are you sure you want to delete this question?')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Question',
+      message: 'Are you sure you want to delete this question?',
+      confirmText: 'Delete Question',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) return;
     try {
       const res = await api.delete(`/admin/college-training/questions/${questionId}`);
       if (res.data?.success) {
         setMessage({ type: 'success', text: 'Question removed.' });
+        toast.success('Question Removed', 'Question removed from syllabus.');
         fetchData();
       }
     } catch (err) {
-      setMessage({ type: 'error', text: err.response?.data?.message || 'Failed to delete question.' });
+      const errMsg = err.response?.data?.message || 'Failed to delete question.';
+      setMessage({ type: 'error', text: errMsg });
+      toast.error('Delete Failed', errMsg);
     }
   };
 

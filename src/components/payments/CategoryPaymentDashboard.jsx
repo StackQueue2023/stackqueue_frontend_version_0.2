@@ -26,8 +26,10 @@ import StudentFeePlanModal from './StudentFeePlanModal';
 import ReceiptModal from './ReceiptModal';
 import ConfigureFeePlanModal from './ConfigureFeePlanModal';
 import InteractiveFinancialBarChart from '../analytics/InteractiveFinancialBarChart';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function CategoryPaymentDashboard({ category, onRefreshParent }) {
+  const { showConfirm, toast } = useNotification();
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -76,12 +78,19 @@ export default function CategoryPaymentDashboard({ category, onRefreshParent }) 
   };
 
   const handleVerifyPayment = async (txnId) => {
-    if (!window.confirm('Verify this payment transaction and generate official receipt?')) return;
+    const confirmed = await showConfirm({
+      title: 'Verify Payment Transaction',
+      message: 'Verify this payment transaction and generate the official e-receipt?',
+      confirmText: 'Verify & Generate Receipt',
+      cancelText: 'Cancel',
+      type: 'primary'
+    });
+    if (!confirmed) return;
     setVerifyingTxnId(txnId);
     try {
       const res = await paymentApi.verifyPayment(txnId);
       if (res.data.success) {
-        alert(res.data.message || 'Payment verified successfully!');
+        toast.success('Payment Verified', res.data.message || 'Payment verified successfully!');
         fetchCategoryPayments();
         if (res.data.data?.receipt) {
           setSelectedReceipt(res.data.data.receipt);
@@ -89,7 +98,7 @@ export default function CategoryPaymentDashboard({ category, onRefreshParent }) 
         }
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Verification failed');
+      toast.error('Verification Failed', err.response?.data?.message || 'Verification failed');
     } finally {
       setVerifyingTxnId(null);
     }

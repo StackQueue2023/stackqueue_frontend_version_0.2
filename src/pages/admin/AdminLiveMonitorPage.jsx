@@ -19,8 +19,10 @@ import {
   ShieldAlert
 } from 'lucide-react';
 import api from '../../api/client';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function AdminLiveMonitorPage() {
+  const { showConfirm, toast } = useNotification();
   const [monitorData, setMonitorData] = useState(null);
   const [filterStatus, setFilterStatus] = useState('ALL');
   const [toastMessage, setToastMessage] = useState('');
@@ -166,7 +168,14 @@ export default function AdminLiveMonitorPage() {
 
   // Delete assigned live class
   const handleDeleteLiveClass = async (sessionId) => {
-    if (!window.confirm('Are you sure you want to delete this assigned live class meeting?')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Live Class Meeting',
+      message: 'Are you sure you want to delete this assigned live class meeting?',
+      confirmText: 'Delete Meeting',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) return;
     try {
       const res = await api.delete(`/admin/live-class/${sessionId}`);
       if (res.data.success) {
@@ -175,7 +184,7 @@ export default function AdminLiveMonitorPage() {
       }
     } catch (err) {
       console.error('Error deleting live class:', err);
-      alert(err.response?.data?.message || 'Failed to delete live class.');
+      toast.error('Delete Failed', err.response?.data?.message || 'Failed to delete live class.');
     }
   };
 

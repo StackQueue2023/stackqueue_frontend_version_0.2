@@ -17,6 +17,7 @@ import {
   DEFAULT_DOMAIN_CATEGORY,
   normalizeCategory
 } from '../../constants/domains';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function AdminResourceManagement({
   fixedType = 'course',
@@ -27,6 +28,7 @@ export default function AdminResourceManagement({
   initialCourseId = null,
   onBackToCourses = null
 }) {
+  const { showConfirm } = useNotification();
   const fileInputRef = useRef(null);
   const location = useLocation();
   const navigate = useNavigate();
@@ -414,7 +416,14 @@ export default function AdminResourceManagement({
   };
 
   const handlePurgeGroup = async (formerCourseId) => {
-    if (!window.confirm('Are you sure you want to permanently delete these orphaned records from the database? This action cannot be undone.')) {
+    const confirmed = await showConfirm({
+      title: 'Purge Orphaned Records',
+      message: 'Are you sure you want to permanently delete these orphaned records from the database? This action cannot be undone.',
+      confirmText: 'Permanently Delete',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) {
       return;
     }
     setRecoveringOrphaned(true);

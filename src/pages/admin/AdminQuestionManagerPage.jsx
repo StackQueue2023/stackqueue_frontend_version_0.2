@@ -28,11 +28,13 @@ import {
   Clock
 } from 'lucide-react';
 import interviewApi from '../../api/interviewApi';
+import { useNotification } from '../../context/NotificationContext';
 import api from '../../api/client';
 import SyllabusCoverageReport from '../../components/syllabus/SyllabusCoverageReport';
 import QuestionEvaluationConfigModal from '../../components/workspaces/QuestionEvaluationConfigModal';
 
 export default function AdminQuestionManagerPage() {
+  const { showConfirm, toast } = useNotification();
   const [questions, setQuestions] = useState([]);
   const [stats, setStats] = useState(null);
   const [dynamicDomains, setDynamicDomains] = useState([]);
@@ -384,12 +386,20 @@ export default function AdminQuestionManagerPage() {
   };
 
   const handleDeleteQuestion = async (id) => {
-    if (window.confirm('Are you sure you want to delete this question and all its test cases?')) {
+    const confirmed = await showConfirm({
+      title: 'Delete Question',
+      message: 'Are you sure you want to delete this question and all its test cases?',
+      confirmText: 'Delete Question',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (confirmed) {
       try {
         await interviewApi.deleteQuestion(id);
         setQuestions((prev) => prev.filter((q) => q._id !== id));
+        toast.success('Question Deleted', 'Question and its test cases removed.');
       } catch (err) {
-        alert('Failed to delete question');
+        toast.error('Delete Failed', 'Failed to delete question');
       }
     }
   };
@@ -443,12 +453,20 @@ export default function AdminQuestionManagerPage() {
       return;
     }
 
-    if (window.confirm('Delete this test case?')) {
+    const confirmed = await showConfirm({
+      title: 'Delete Test Case',
+      message: 'Are you sure you want to delete this test case?',
+      confirmText: 'Delete',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (confirmed) {
       try {
         await interviewApi.deleteTestCase(selectedQuestion._id, tcId);
         setTestCases((prev) => prev.filter((t) => t._id !== tcId));
+        toast.success('Test Case Deleted', 'Test case removed successfully.');
       } catch (err) {
-        alert('Failed to delete test case');
+        toast.error('Delete Failed', 'Failed to delete test case');
       }
     }
   };

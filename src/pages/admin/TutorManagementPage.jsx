@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import api from '../../api/client';
 import EmploymentBadge from '../../components/common/EmploymentBadge';
+import { useNotification } from '../../context/NotificationContext';
 import {
   Users, UserCheck, GraduationCap, Building2, BookOpen, Plus, Search,
   FileText, CheckCircle2, AlertCircle, X, ChevronRight, Upload, Eye, EyeOff,
@@ -27,6 +28,7 @@ const isValidIndianMobile = (rawPhone) => {
 };
 
 export default function TutorManagementPage() {
+  const { showConfirm, toast } = useNotification();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
 
@@ -400,7 +402,14 @@ export default function TutorManagementPage() {
 
   // Mark All Unmarked Tutors Present
   const handleMarkAllUnmarkedPresent = async () => {
-    if (!window.confirm(`Mark all unmarked tutors as Present for ${attendanceDate}?`)) return;
+    const confirmed = await showConfirm({
+      title: 'Mark All Tutors Present',
+      message: `Mark all unmarked tutors as Present for ${attendanceDate}?`,
+      confirmText: 'Mark All Present',
+      cancelText: 'Cancel',
+      type: 'primary'
+    });
+    if (!confirmed) return;
     try {
       const res = await api.post('/admin/tutors/attendance/mark-all-present', {
         date: attendanceDate,
@@ -409,7 +418,7 @@ export default function TutorManagementPage() {
         checkOut: '05:30 PM'
       });
       if (res.data.success) {
-        alert(res.data.message || 'All unmarked tutors marked Present.');
+        toast.success('Attendance Updated', res.data.message || 'All unmarked tutors marked Present.');
         loadTutorAttendance(attendanceDate);
       }
     } catch (err) {

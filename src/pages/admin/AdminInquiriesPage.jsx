@@ -17,8 +17,10 @@ import {
   History,
   AlertCircle
 } from 'lucide-react';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function AdminInquiriesPage() {
+  const { showConfirm, toast } = useNotification();
   const [activeTab, setActiveTab] = useState('enquiries'); // 'enquiries' | 'visitors'
   const [messages, setMessages] = useState([]);
   const [counts, setCounts] = useState({ total: 0, unread: 0 });
@@ -137,13 +139,22 @@ export default function AdminInquiriesPage() {
   };
 
   const handleDelete = async (id) => {
-    if (!window.confirm('Are you sure you want to delete this message?')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Enquiry Message',
+      message: 'Are you sure you want to delete this message? This action cannot be undone.',
+      confirmText: 'Delete Message',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) return;
     try {
       await api.delete(`/contact/admin/messages/${id}`);
       if (activeMessage?._id === id) setActiveMessage(null);
+      toast.success('Message Deleted', 'Enquiry message removed successfully.');
       loadMessages();
     } catch (err) {
       console.error(err);
+      toast.error('Delete Failed', err.response?.data?.message || 'Failed to delete message.');
     }
   };
 

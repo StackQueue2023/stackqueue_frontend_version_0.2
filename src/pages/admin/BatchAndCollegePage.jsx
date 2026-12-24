@@ -4,6 +4,7 @@ import api from '../../api/client';
 import EmploymentBadge from '../../components/common/EmploymentBadge';
 import CollegeTrainingSyllabusManager from '../../components/syllabus/CollegeTrainingSyllabusManager';
 import CollegeBatchAnalytics from '../../components/admin/college/CollegeBatchAnalytics';
+import { useNotification } from '../../context/NotificationContext';
 import {
   GraduationCap, Building2, Users, BookOpen, Calendar, Clock, Plus,
   Search, FileText, CheckCircle2, XCircle, Download, Send, UserCheck,
@@ -14,6 +15,7 @@ import {
 } from 'lucide-react';
 
 export default function BatchAndCollegePage() {
+  const { showConfirm } = useNotification();
   const navigate = useNavigate();
   const cachedCol = api.peekCache?.('/admin/colleges');
   const cachedBat = api.peekCache?.('/admin/batches?batchType=COLLEGE_TRAINING');
@@ -466,7 +468,14 @@ export default function BatchAndCollegePage() {
     const deptToDelete = collegeDepartments.find(d => d._id === deptId);
     if (!deptToDelete) return;
 
-    if (!window.confirm(`Are you sure you want to delete department "${deptToDelete.name}" (${deptToDelete.code})?\n\nThis will remove it from the college's department catalog.`)) {
+    const confirmed = await showConfirm({
+      title: 'Delete Department',
+      message: `Are you sure you want to delete department "${deptToDelete.name}" (${deptToDelete.code})?\n\nThis will remove it from the college's department catalog.`,
+      confirmText: 'Delete Department',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) {
       return;
     }
 
@@ -1247,9 +1256,14 @@ export default function BatchAndCollegePage() {
     if (!editStudentForm.studentUserId || !batchDetails?.batch?._id) return;
 
     if (editStudentForm.loginAccess === 'DEACTIVE' && editStudentForm._originalLoginAccess === 'ACTIVE') {
-      const confirmDeactive = window.confirm(
-        `Are you sure you want to deactivate login access for ${editStudentForm.name} (${editStudentForm.studentId})?\n\nThis will immediately revoke all active login sessions and block access to STACK QUEUE. Student records and progress will be preserved.`
-      );
+      const confirmDeactive = await showConfirm({
+        title: 'Deactivate Student Login Access',
+        subtitle: `${editStudentForm.name} (${editStudentForm.studentId})`,
+        message: 'This will immediately revoke all active login sessions and block access to STACK QUEUE. Student records and progress will be preserved.',
+        confirmText: 'Deactivate Access',
+        cancelText: 'Cancel',
+        type: 'danger'
+      });
       if (!confirmDeactive) return;
     }
 

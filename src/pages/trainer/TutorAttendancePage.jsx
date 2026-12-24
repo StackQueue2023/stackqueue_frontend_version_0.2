@@ -5,8 +5,10 @@ import {
   CalendarCheck2, Users, FileText, CheckCircle2, XCircle, Clock,
   Check, X, AlertCircle, Sparkles, UserCheck, ShieldCheck, ArrowRight
 } from 'lucide-react';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function TutorAttendancePage() {
+  const { showConfirm, toast } = useNotification();
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
   const [activeTab, setActiveTab] = useState(urlTab || 'student_attendance'); // 'student_attendance' | 'leave_requests' | 'tutor_attendance'
@@ -162,17 +164,24 @@ export default function TutorAttendancePage() {
   };
 
   const handleRejectLeave = async (leaveId) => {
-    if (!window.confirm('Are you sure you want to reject this leave request?')) return;
+    const confirmed = await showConfirm({
+      title: 'Reject Leave Request',
+      message: 'Are you sure you want to reject this leave request?',
+      confirmText: 'Reject Request',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) return;
     try {
       const res = await api.post(`/attendance/leave-requests/${leaveId}/reject`, {
         rejectionReason: 'Request rejected by tutor.'
       });
       if (res.data.success) {
-        alert('Leave request rejected.');
+        toast.info('Leave Request Rejected', 'Leave request rejected.');
         loadLeaveRequests();
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Error rejecting leave.');
+      toast.error('Action Failed', err.response?.data?.message || 'Error rejecting leave.');
     }
   };
 

@@ -14,6 +14,7 @@ import {
 import InterviewCodeEditor from '../interview-game/InterviewCodeEditor';
 import { MINIMAL_TEMPLATES, getStudentAllowedLanguages, DOMAIN_TO_LANG } from '../../utils/studentLanguages';
 import { normalizeErrorText, normalizeRunResult } from '../../utils/formatRunError';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function QuestionWorkspaceModal({
   task,
@@ -30,6 +31,7 @@ export default function QuestionWorkspaceModal({
   totalTasks = 1
 }) {
   const { applyXpUpdate } = useAuth();
+  const { showConfirm } = useNotification();
   const navigate = useNavigate();
   const taskDomain = (task?.domain || domain || 'java').toLowerCase();
   const isUnsupportedWorkspace = (
@@ -427,8 +429,15 @@ export default function QuestionWorkspaceModal({
     }
   };
 
-  const handleReset = () => {
-    if (window.confirm('Reset code to minimal starter template?')) {
+  const handleReset = async () => {
+    const confirmed = await showConfirm({
+      title: 'Reset Code Editor',
+      message: 'Reset code to the minimal starter template? Your current editor changes will be cleared.',
+      confirmText: 'Reset Code',
+      cancelText: 'Keep Code',
+      type: 'warning'
+    });
+    if (confirmed) {
       const resetTpl = MINIMAL_TEMPLATES[selectedLanguage] || '';
       setCode(resetTpl);
       setCodeMap(prev => ({ ...prev, [selectedLanguage]: resetTpl }));

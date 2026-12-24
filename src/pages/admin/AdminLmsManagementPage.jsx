@@ -26,8 +26,10 @@ import {
 import FeeManagementDashboard from '../../components/payments/FeeManagementDashboard';
 import RecordPaymentModal from '../../components/payments/RecordPaymentModal';
 import StudentFeeHistoryModal from '../../components/payments/StudentFeeHistoryModal';
+import { useNotification } from '../../context/NotificationContext';
 
 export default function AdminLmsManagementPage() {
+  const { showConfirm, toast } = useNotification();
   const [activeTab, setActiveTab] = useState('students'); // 'students', 'batches', 'classes', 'attendance'
   const [feedback, setFeedback] = useState(null);
 
@@ -238,7 +240,7 @@ export default function AdminLmsManagementPage() {
     try {
       // Parallelize all independent API requests
       const [stuRes, attRes, batchRes, usersRes, courseRes, colRes] = await Promise.allSettled([
-        api.get('/lms/admin/students'),
+        api.get('/lms/admin/students', { params: { _t: Date.now() } }),
         api.get('/lms/admin/attendance-report'),
         api.get('/admin/batches?batchType=LMS'),
         api.get('/admin/users?role=trainer'),
@@ -918,27 +920,32 @@ export default function AdminLmsManagementPage() {
         loadAllData();
       }
     } catch (err) {
-      alert(err.response?.data?.message || 'Error reviewing leave request');
+      toast.error('Review Failed', err.response?.data?.message || 'Error reviewing leave request');
     }
   };
 
   // Handle Scheduled Session Deletion
   const handleDeleteSession = async (sessionId) => {
-    if (!window.confirm('Are you sure you want to delete this scheduled class?')) return;
+    const confirmed = await showConfirm({
+      title: 'Delete Scheduled Class',
+      message: 'Are you sure you want to delete this scheduled class? This action cannot be undone.',
+      confirmText: 'Delete Class',
+      cancelText: 'Cancel',
+      type: 'danger'
+    });
+    if (!confirmed) return;
     try {
       const res = await api.delete(`/lms/admin/sessions/${sessionId}`);
       if (res.data.success) {
-        setFeedback({
-          type: 'success',
-          message: res.data.message || 'Scheduled class deleted successfully.'
-        });
+        const msg = res.data.message || 'Scheduled class deleted successfully.';
+        setFeedback({ type: 'success', message: msg });
+        toast.success('Scheduled Class Deleted', msg);
         loadAllData();
       }
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.response?.data?.message || 'Failed to delete scheduled class.'
-      });
+      const errMsg = err.response?.data?.message || 'Failed to delete scheduled class.';
+      setFeedback({ type: 'error', message: errMsg });
+      toast.error('Delete Failed', errMsg);
     }
   };
 
@@ -1049,8 +1056,9 @@ export default function AdminLmsManagementPage() {
   // Handle Update Student Submit
   const handleUpdateStudent = async (e) => {
     e.preventDefault();
-    if (!editTargetStudent) return;
-    const targetId = editTargetStudent._id || editTargetStudent.userId?._id;
+    if (!editTargetStudent || updatingStudent) return;
+    const rawTargetId = editTargetStudent.profileId || editTargetStudent._id || editTargetStudent.userId?._id;
+    const targetId = String(rawTargetId || '').split('::')[0];
 
     const snap = editStudentForm.originalPaymentSnapshot || {};
     const currFee = Number(editStudentForm.totalCourseFee ?? 0);
@@ -1066,24 +1074,38 @@ export default function AdminLmsManagementPage() {
 
     if (paymentChanged) {
       if (isNaN(currFee) || currFee < 0 || isNaN(currInitAmt) || currInitAmt < 0) {
-        setFeedback({ type: 'error', message: 'Course fee and initial payment amount cannot be negative.' });
+        const msg = 'Course fee and initial payment amount cannot be negative.';
+        setFeedback({ type: 'error', message: msg });
+        toast.error('Invalid Payment Amount', msg);
         return;
       }
       if (currInitAmt + subPaid > currFee) {
-        setFeedback({
-          type: 'error',
-          message: `Total verified payments (₹${(currInitAmt + subPaid).toLocaleString('en-IN')}) cannot exceed Total Course Fee (₹${currFee.toLocaleString('en-IN')}).`
-        });
+        const msg = `Total verified payments (₹${(currInitAmt + subPaid).toLocaleString('en-IN')}) cannot exceed Total Course Fee (₹${currFee.toLocaleString('en-IN')}).`;
+        setFeedback({ type: 'error', message: msg });
+        toast.error('Invalid Payment Total', msg);
         return;
       }
       const newRem = Math.max(0, currFee - (currInitAmt + subPaid));
-      const confirmed = window.confirm(
-        `Confirm Initial Payment Correction for ${editStudentForm.name}?\n\n` +
-        `• Course Fee: ₹${currFee.toLocaleString('en-IN')}\n` +
-        `• Initial Amount: ₹${Number(snap.initialAmountPaid || 0).toLocaleString('en-IN')} → ₹${currInitAmt.toLocaleString('en-IN')}\n` +
-        `• Subsequent Verified Payments: ₹${subPaid.toLocaleString('en-IN')}\n` +
-        `• Recalculated Remaining Principal: ₹${newRem.toLocaleString('en-IN')}`
-      );
+      const confirmed = await showConfirm({
+        title: 'Confirm Initial Payment Correction',
+        subtitle: `Student: ${editStudentForm.name}`,
+        details: [
+          { label: 'Course Fee', value: `₹${currFee.toLocaleString('en-IN')}` },
+          {
+            label: 'Initial Amount',
+            value: `₹${Number(snap.initialAmountPaid || 0).toLocaleString('en-IN')} → ₹${currInitAmt.toLocaleString('en-IN')}`
+          },
+          { label: 'Subsequent Verified Payments', value: `₹${subPaid.toLocaleString('en-IN')}` },
+          {
+            label: 'Recalculated Remaining Principal',
+            value: `₹${newRem.toLocaleString('en-IN')}`,
+            highlight: true
+          }
+        ],
+        confirmText: 'Confirm & Save',
+        cancelText: 'Cancel',
+        type: 'primary'
+      });
       if (!confirmed) return;
     }
 
@@ -1103,18 +1125,28 @@ export default function AdminLmsManagementPage() {
     try {
       const res = await api.put(`/lms/admin/students/${targetId}`, payload);
       if (res.data.success) {
+        await loadAllData();
         setFeedback({
           type: 'success',
           message: res.data.message || 'Student details updated successfully!'
         });
+        if (paymentChanged) {
+          toast.success(
+            'Payment Details Updated Successfully!',
+            'Student payment details and remaining balance have been synchronized.'
+          );
+        } else {
+          toast.success(
+            'Student Updated Successfully!',
+            res.data.message || 'Student details updated successfully!'
+          );
+        }
         setEditTargetStudent(null);
-        loadAllData();
       }
     } catch (err) {
-      setFeedback({
-        type: 'error',
-        message: err.response?.data?.message || 'Error updating student details.'
-      });
+      const errMsg = err.response?.data?.message || 'Error updating student details.';
+      setFeedback({ type: 'error', message: errMsg });
+      toast.error('Failed to Update Student', errMsg);
     } finally {
       setUpdatingStudent(false);
     }
