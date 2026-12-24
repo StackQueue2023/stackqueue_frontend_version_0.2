@@ -1002,6 +1002,16 @@ export default function AdminLmsManagementPage() {
     const u = st.userId || {};
     const matchedColId = st.studentCollegeId?._id || st.studentCollegeId ||
       (st.collegeName ? (colleges.find(c => c.name?.toLowerCase() === st.collegeName.toLowerCase())?._id || '') : '');
+
+    const rawInitDate = st.initialPaymentDate ? new Date(st.initialPaymentDate) : null;
+    const initDateYmd = rawInitDate && !isNaN(rawInitDate.getTime())
+      ? new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit' }).format(rawInitDate)
+      : '';
+    const totalFee = Number(st.totalCourseFee ?? 0);
+    const initAmt = Number(st.initialPaymentAmount ?? st.downPaymentCollected ?? 0);
+    const initMethod = st.initialPaymentMethod || 'Cash';
+    const initRef = st.initialPaymentReference || '';
+
     setEditTargetStudent(st);
     setEditStudentForm({
       studentId: st.studentId || u.studentId || '',
@@ -1017,7 +1027,21 @@ export default function AdminLmsManagementPage() {
       collegeName: st.collegeName || st.studentCollegeId?.name || '',
       feePaymentStatus: st.feePaymentStatus || 'Pending',
       courseStatus: st.courseStatus || 'Active',
-      feePlanId: st.feePlanId || ''
+      feePlanId: st.feePlanId || '',
+      totalCourseFee: totalFee,
+      initialAmountPaid: initAmt,
+      initialPaymentDate: initDateYmd,
+      initialPaymentMethod: initMethod,
+      initialPaymentReference: initRef,
+      initialTransactionId: st.initialTransactionId || '',
+      subsequentVerifiedPaid: Number(st.subsequentVerifiedPaid || 0),
+      originalPaymentSnapshot: {
+        totalCourseFee: totalFee,
+        initialAmountPaid: initAmt,
+        initialPaymentDate: initDateYmd,
+        initialPaymentMethod: initMethod,
+        initialPaymentReference: initRef
+      }
     });
     setShowEditPassword(false);
   };
@@ -1027,9 +1051,57 @@ export default function AdminLmsManagementPage() {
     e.preventDefault();
     if (!editTargetStudent) return;
     const targetId = editTargetStudent._id || editTargetStudent.userId?._id;
+
+    const snap = editStudentForm.originalPaymentSnapshot || {};
+    const currFee = Number(editStudentForm.totalCourseFee ?? 0);
+    const currInitAmt = Number(editStudentForm.initialAmountPaid ?? 0);
+    const subPaid = Number(editStudentForm.subsequentVerifiedPaid || 0);
+
+    const paymentChanged =
+      currFee !== Number(snap.totalCourseFee ?? 0) ||
+      currInitAmt !== Number(snap.initialAmountPaid ?? 0) ||
+      String(editStudentForm.initialPaymentDate || '') !== String(snap.initialPaymentDate || '') ||
+      String(editStudentForm.initialPaymentMethod || '') !== String(snap.initialPaymentMethod || '') ||
+      String(editStudentForm.initialPaymentReference || '') !== String(snap.initialPaymentReference || '');
+
+    if (paymentChanged) {
+      if (isNaN(currFee) || currFee < 0 || isNaN(currInitAmt) || currInitAmt < 0) {
+        setFeedback({ type: 'error', message: 'Course fee and initial payment amount cannot be negative.' });
+        return;
+      }
+      if (currInitAmt + subPaid > currFee) {
+        setFeedback({
+          type: 'error',
+          message: `Total verified payments (₹${(currInitAmt + subPaid).toLocaleString('en-IN')}) cannot exceed Total Course Fee (₹${currFee.toLocaleString('en-IN')}).`
+        });
+        return;
+      }
+      const newRem = Math.max(0, currFee - (currInitAmt + subPaid));
+      const confirmed = window.confirm(
+        `Confirm Initial Payment Correction for ${editStudentForm.name}?\n\n` +
+        `• Course Fee: ₹${currFee.toLocaleString('en-IN')}\n` +
+        `• Initial Amount: ₹${Number(snap.initialAmountPaid || 0).toLocaleString('en-IN')} → ₹${currInitAmt.toLocaleString('en-IN')}\n` +
+        `• Subsequent Verified Payments: ₹${subPaid.toLocaleString('en-IN')}\n` +
+        `• Recalculated Remaining Principal: ₹${newRem.toLocaleString('en-IN')}`
+      );
+      if (!confirmed) return;
+    }
+
+    const payload = { ...editStudentForm };
+    delete payload.originalPaymentSnapshot;
+    delete payload.subsequentVerifiedPaid;
+    if (!paymentChanged) {
+      delete payload.totalCourseFee;
+      delete payload.initialAmountPaid;
+      delete payload.initialPaymentDate;
+      delete payload.initialPaymentMethod;
+      delete payload.initialPaymentReference;
+      delete payload.initialTransactionId;
+    }
+
     setUpdatingStudent(true);
     try {
-      const res = await api.put(`/lms/admin/students/${targetId}`, editStudentForm);
+      const res = await api.put(`/lms/admin/students/${targetId}`, payload);
       if (res.data.success) {
         setFeedback({
           type: 'success',
@@ -3801,6 +3873,85 @@ export default function AdminLmsManagementPage() {
                     <option value="Course Discontinued">Discontinued</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Initial Payment Details (Editable Correction Section) */}
+              <div className="space-y-3 bg-white p-3.5 rounded-2xl border border-purple-200/80">
+                <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                  <span className="font-black text-slate-900 text-xs uppercase tracking-wider">
+                    Initial Payment Details
+                  </span>
+                  <span className="text-[10px] font-mono font-bold text-blue-800">
+                    Remaining: ₹{Math.max(0, Number(editStudentForm.totalCourseFee || 0) - (Number(editStudentForm.initialAmountPaid || 0) + Number(editStudentForm.subsequentVerifiedPaid || 0))).toLocaleString('en-IN')}
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Total Course Fee (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editStudentForm.totalCourseFee ?? 0}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, totalCourseFee: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-slate-900 focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Initial Amount Paid (₹)</label>
+                    <input
+                      type="number"
+                      min="0"
+                      value={editStudentForm.initialAmountPaid ?? 0}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, initialAmountPaid: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-xl px-3 py-2 font-mono font-bold text-emerald-800 focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Initial Payment Date</label>
+                    <input
+                      type="date"
+                      value={editStudentForm.initialPaymentDate || ''}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, initialPaymentDate: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-mono text-slate-900 focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Payment Method</label>
+                    <select
+                      value={editStudentForm.initialPaymentMethod || 'Cash'}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, initialPaymentMethod: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-semibold text-slate-800 focus:ring-2 focus:ring-purple-500"
+                    >
+                      <option value="Cash">Cash</option>
+                      <option value="UPI">UPI</option>
+                      <option value="Bank Transfer">Bank Transfer</option>
+                      <option value="Net Banking">Net Banking</option>
+                      <option value="Credit Card">Credit Card</option>
+                      <option value="Debit Card">Debit Card</option>
+                      <option value="Cheque">Cheque</option>
+                    </select>
+                  </div>
+                  <div className="space-y-1">
+                    <label className="font-bold text-slate-700">Reference Number</label>
+                    <input
+                      type="text"
+                      placeholder="Txn / Receipt Ref"
+                      value={editStudentForm.initialPaymentReference || ''}
+                      onChange={(e) => setEditStudentForm({ ...editStudentForm, initialPaymentReference: e.target.value })}
+                      className="w-full bg-white border border-slate-300 rounded-xl px-2.5 py-2 font-mono text-slate-900 focus:ring-2 focus:ring-purple-500"
+                    />
+                  </div>
+                </div>
+
+                {Number(editStudentForm.subsequentVerifiedPaid || 0) > 0 && (
+                  <p className="text-[10px] font-mono text-slate-500">
+                    Subsequent Verified Installments: ₹{Number(editStudentForm.subsequentVerifiedPaid).toLocaleString('en-IN')} (preserved automatically)
+                  </p>
+                )}
               </div>
 
               <div className="space-y-1 bg-white p-3 rounded-xl border border-blue-200">
