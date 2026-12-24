@@ -287,9 +287,15 @@ export default function TutorPaymentFollowupPage() {
                       </td>
 
                       <td className="py-3 px-3">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-white text-amber-700 border border-amber-200">
-                          <Clock className="w-3 h-3 text-amber-600" />
-                          <span>Pending</span>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                          inst.status === 'Carried Forward'
+                            ? 'bg-white text-rose-700 border-rose-200'
+                            : inst.status === 'Partially Paid'
+                            ? 'bg-white text-blue-800 border-blue-200'
+                            : 'bg-white text-amber-700 border-amber-200'
+                        }`}>
+                          <Clock className={`w-3 h-3 ${inst.status === 'Carried Forward' ? 'text-rose-600' : 'text-amber-600'}`} />
+                          <span>{inst.status === 'Carried Forward' ? 'Carried Forward' : (inst.status || 'Pending')}</span>
                         </span>
                       </td>
 

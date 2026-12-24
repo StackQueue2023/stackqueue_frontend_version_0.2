@@ -1,6 +1,7 @@
 import React from 'react';
 import { AlertTriangle, RefreshCw, Home, Copy, Check, ShieldAlert } from 'lucide-react';
 import { reportUIError, getClientISTTimestamp, resolvePageAndModule } from '../../services/uiErrorMonitoringService';
+import { isChunkLoadError, attemptControlledChunkReload } from '../../utils/lazyWithRetry';
 
 export default class ErrorBoundary extends React.Component {
   constructor(props) {
@@ -21,8 +22,13 @@ export default class ErrorBoundary extends React.Component {
   }
 
   async componentDidCatch(error, errorInfo) {
+    if (isChunkLoadError(error) && attemptControlledChunkReload(error)) {
+      return;
+    }
+
     const timestamp = getClientISTTimestamp();
-    const currentPath = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const rawHash = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+    const currentPath = rawHash || (typeof window !== 'undefined' ? window.location.pathname : '/');
     const { pageName, moduleName } = resolvePageAndModule(currentPath);
 
     this.setState({ errorInfo, timestamp });
@@ -47,7 +53,7 @@ export default class ErrorBoundary extends React.Component {
         pageName,
         route: currentPath,
         moduleName,
-        errorCategory: 'React Render Error',
+        errorCategory: isChunkLoadError(error) ? 'Chunk Load Error' : 'React Render Error',
         errorMessage: error?.message || String(error) || 'Component rendering failure',
         error,
         component: errorInfo?.componentStack?.slice(0, 400) || '',
@@ -57,7 +63,9 @@ export default class ErrorBoundary extends React.Component {
         severity: 'CRITICAL',
         diagnosticDetails: {
           boundaryContext: this.props.context || 'Page Root Boundary',
-          occurredAt: timestamp
+          occurredAt: timestamp,
+          userAgent: typeof navigator !== 'undefined' ? navigator.userAgent : '',
+          fullUrl: typeof window !== 'undefined' ? window.location.href : ''
         }
       });
 
@@ -105,7 +113,8 @@ export default class ErrorBoundary extends React.Component {
   };
 
   getDashboardLink = () => {
-    const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+    const rawHash = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+    const path = rawHash || (typeof window !== 'undefined' ? window.location.pathname : '/');
     if (path.startsWith('/admin')) return '/admin/command-center';
     if (path.startsWith('/student')) return '/student/dashboard';
     if (path.startsWith('/trainer')) return '/trainer/dashboard';
@@ -118,7 +127,8 @@ export default class ErrorBoundary extends React.Component {
         return this.props.fallback;
       }
 
-      const path = typeof window !== 'undefined' ? window.location.pathname : '/';
+      const rawHash = typeof window !== 'undefined' && window.location.hash ? window.location.hash.replace(/^#/, '') : '';
+      const path = rawHash || (typeof window !== 'undefined' ? window.location.pathname : '/');
       const { pageName } = resolvePageAndModule(path);
       const dashboardLink = this.getDashboardLink();
 

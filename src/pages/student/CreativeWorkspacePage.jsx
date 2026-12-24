@@ -1,17 +1,18 @@
-import React, { useState, useEffect, lazy, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
+import { lazyWithRetry } from '../../utils/lazyWithRetry';
 import { useParams, useNavigate } from 'react-router-dom';
 import { RefreshCw, AlertCircle, ArrowLeft } from 'lucide-react';
 import confetti from 'canvas-confetti';
 import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 
-const SQCreativeStudio = lazy(() => import('../../components/student/SQCreativeStudio'));
-const SQDesignStudio = lazy(() => import('../../components/student/SQDesignStudio'));
-const SQMcqQuizWorkspace = lazy(() => import('../../components/student/workspaces/SQMcqQuizWorkspace'));
-const SQAnalyticsStudio = lazy(() => import('../../components/student/workspaces/SQAnalyticsStudio'));
-const SQTopologyStudio = lazy(() => import('../../components/student/workspaces/SQTopologyStudio'));
-const SQTestAndMarketingStudio = lazy(() => import('../../components/student/workspaces/SQTestAndMarketingStudio'));
-const SQRpaAndCadStudio = lazy(() => import('../../components/student/workspaces/SQRpaAndCadStudio'));
+const SQCreativeStudio = lazyWithRetry(() => import('../../components/student/SQCreativeStudio'));
+const SQDesignStudio = lazyWithRetry(() => import('../../components/student/SQDesignStudio'));
+const SQMcqQuizWorkspace = lazyWithRetry(() => import('../../components/student/workspaces/SQMcqQuizWorkspace'));
+const SQAnalyticsStudio = lazyWithRetry(() => import('../../components/student/workspaces/SQAnalyticsStudio'));
+const SQTopologyStudio = lazyWithRetry(() => import('../../components/student/workspaces/SQTopologyStudio'));
+const SQTestAndMarketingStudio = lazyWithRetry(() => import('../../components/student/workspaces/SQTestAndMarketingStudio'));
+const SQRpaAndCadStudio = lazyWithRetry(() => import('../../components/student/workspaces/SQRpaAndCadStudio'));
 
 export default function CreativeWorkspacePage() {
   const { questionId } = useParams();

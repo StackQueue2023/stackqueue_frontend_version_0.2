@@ -4,11 +4,22 @@ import api from '../../api/client';
 import { useAuth } from '../../context/AuthContext';
 import { FileText, Send, Clock, CheckCircle2, XCircle, AlertCircle, Sparkles } from 'lucide-react';
 
+function getTodayIST() {
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Kolkata',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit'
+  }).format(new Date());
+}
+
 export default function StudentLeavePage() {
   const { user } = useAuth();
   const isTempTrainingStudent =
     user?.studentCategory === 'TRAINING_TEMPORARY' || user?.studentType === 'TRAINING_TEMPORARY';
-  const [leaveDate, setLeaveDate] = useState(new Date().toISOString().split('T')[0]);
+  const [minDate, setMinDate] = useState(() => getTodayIST());
+  const [leaveDate, setLeaveDate] = useState(() => getTodayIST());
+  const [dateError, setDateError] = useState(null);
   const [leaveType, setLeaveType] = useState('Full Day');
   const [reason, setReason] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -21,6 +32,20 @@ export default function StudentLeavePage() {
       loadMyLeaves();
     }
   }, [isTempTrainingStudent]);
+
+  useEffect(() => {
+    const syncToday = () => {
+      const today = getTodayIST();
+      setMinDate(today);
+      setLeaveDate((prev) => (prev && prev < today ? today : prev));
+    };
+    const interval = setInterval(syncToday, 60000);
+    window.addEventListener('focus', syncToday);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener('focus', syncToday);
+    };
+  }, []);
 
   if (isTempTrainingStudent) {
     return <Navigate to="/student/training" replace />;
@@ -42,6 +67,14 @@ export default function StudentLeavePage() {
 
   const handleSubmitLeave = async (e) => {
     e.preventDefault();
+    const today = getTodayIST();
+    setMinDate(today);
+    setDateError(null);
+
+    if (!leaveDate || leaveDate < today) {
+      setDateError('Previous dates cannot be selected. Please choose today or a future date.');
+      return;
+    }
     if (!reason || !reason.trim()) {
       alert('Please provide a reason for your leave request.');
       return;
@@ -103,10 +136,26 @@ export default function StudentLeavePage() {
               <input
                 type="date"
                 required
+                min={minDate}
                 value={leaveDate}
-                onChange={(e) => setLeaveDate(e.target.value)}
+                onFocus={() => setMinDate(getTodayIST())}
+                onChange={(e) => {
+                  const val = e.target.value;
+                  const today = getTodayIST();
+                  setMinDate(today);
+                  if (val && val < today) {
+                    setDateError('Previous dates cannot be selected. Please choose today or a future date.');
+                    setLeaveDate(today);
+                  } else {
+                    setDateError(null);
+                    setLeaveDate(val);
+                  }
+                }}
                 className="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-xs font-bold text-slate-900 focus:outline-none focus:border-pink-500 font-mono shadow-xs"
               />
+              {dateError && (
+                <p className="text-[11px] text-rose-600 font-semibold">{dateError}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">

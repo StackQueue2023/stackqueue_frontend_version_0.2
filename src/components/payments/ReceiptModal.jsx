@@ -122,22 +122,49 @@ export default function ReceiptModal({ isOpen, onClose, receipt }) {
           </div>
 
           {/* Balance Statement */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-3.5 bg-white rounded-2xl border border-slate-200 text-xs font-mono">
-            <div>
-              <span className="text-slate-400 text-[10px] block">Previous Balance</span>
-              <strong className="text-slate-700">₹{(receipt.previousBalance || 0).toLocaleString('en-IN')}</strong>
-            </div>
-            <div>
-              <span className="text-slate-400 text-[10px] block">Remaining Principal</span>
-              <strong className="text-blue-800">₹{(receipt.remainingPrincipal || 0).toLocaleString('en-IN')}</strong>
-            </div>
-            <div>
-              <span className="text-slate-400 text-[10px] block">Next Due Date</span>
-              <span className="text-slate-700 font-semibold">
-                {receipt.nextDueDate ? new Date(receipt.nextDueDate).toLocaleDateString() : 'Paid in Full'}
-              </span>
-            </div>
-          </div>
+          {(() => {
+            const currentPaid = Number(receipt.amountReceived || receipt.principalAmount || 0);
+            const prevBal = Number(receipt.previousBalance || 0);
+            const remBal = Number(receipt.remainingPrincipal || 0);
+            const totalCourseFee = Number(receipt.totalCourseFee || (prevBal + Number(receipt.previousVerifiedPayments || 0)) || (remBal + Number(receipt.totalAmountPaid || currentPaid)));
+            const prevVerified = receipt.previousVerifiedPayments !== undefined && receipt.previousVerifiedPayments !== null
+              ? Number(receipt.previousVerifiedPayments)
+              : Math.max(0, totalCourseFee - prevBal);
+            const totalPaidAll = receipt.totalAmountPaid !== undefined && receipt.totalAmountPaid !== null
+              ? Number(receipt.totalAmountPaid)
+              : (prevVerified + currentPaid);
+
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 p-4 bg-white rounded-2xl border border-slate-200 text-xs font-mono">
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Total Course Fee</span>
+                  <strong className="text-slate-800">₹{totalCourseFee.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Previous Verified Payments</span>
+                  <strong className="text-slate-700">₹{prevVerified.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Current Payment</span>
+                  <strong className="text-purple-800">₹{currentPaid.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Total Amount Paid</span>
+                  <strong className="text-emerald-700">₹{totalPaidAll.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Remaining Principal</span>
+                  <strong className="text-blue-800">₹{remBal.toLocaleString('en-IN')}</strong>
+                </div>
+                <div>
+                  <span className="text-slate-400 text-[10px] block">Next Due Date</span>
+                  <span className="text-slate-700 font-semibold">
+                    {remBal <= 0 ? 'Paid in Full' : (receipt.nextDueDate ? new Date(receipt.nextDueDate).toLocaleDateString() : '—')}
+                  </span>
+                </div>
+              </div>
+            );
+          })()}
 
           {/* Footer Sign-off */}
           <div className="pt-4 border-t border-blue-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-[11px] text-slate-400">

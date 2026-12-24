@@ -386,18 +386,6 @@ export default function CourseDetailsPage() {
             </div>
           </div>
         </div>
-
-        {/* Adaptive Assessment CTA */}
-        <button
-          onClick={() => {
-            const cId = course?._id || domainData?.course?._id || domainData?.domainId;
-            if (cId) navigate(`/student/adaptive-questions/${cId}`);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white font-bold text-xs shadow hover:shadow-md transition cursor-pointer shrink-0 self-start sm:self-auto"
-        >
-          <Zap className="w-4 h-4 fill-amber-300 text-amber-300" />
-          <span>Adaptive Assessment</span>
-        </button>
       </div>
 
       {/* ── COMPLETED COURSE BANNER (if archive) ── */}
