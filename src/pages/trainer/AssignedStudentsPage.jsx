@@ -147,13 +147,8 @@ export default function AssignedStudentsPage() {
         setBatchModules(prev =>
           prev.map(m => m._id === moduleId ? { ...m, status: newStatus, isLocked: newStatus === 'not_started' } : m)
         );
-        setBatchStatusMessage({
-          type: 'success',
-          text: `Module updated to "${newStatus.replace('_', ' ').toUpperCase()}" for all batch students!`
-        });
-        setTimeout(() => setBatchStatusMessage(null), 4000);
         // Refresh cohort data
-        loadData();
+        loadData({ silent: true });
       }
     } catch (err) {
       console.error('Failed to update batch module status:', err);
@@ -234,11 +229,6 @@ export default function AssignedStudentsPage() {
           })
         );
 
-        setStudentStatusMessage({
-          type: 'success',
-          text: `Module updated to "${newStatus.replace('_', ' ').toUpperCase()}" for this student.`
-        });
-        setTimeout(() => setStudentStatusMessage(null), 4000);
         await loadData({ silent: true });
       }
     } catch (err) {

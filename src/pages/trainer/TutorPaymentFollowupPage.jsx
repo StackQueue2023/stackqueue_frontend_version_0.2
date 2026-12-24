@@ -21,15 +21,25 @@ export default function TutorPaymentFollowupPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const nowDate = new Date();
+  const [selectedMonthKey, setSelectedMonthKey] = useState(
+    `${nowDate.getFullYear()}-${String(nowDate.getMonth() + 1).padStart(2, '0')}`
+  );
 
   // Record Payment Modal
   const [recordModalOpen, setRecordModalOpen] = useState(false);
   const [selectedInstallment, setSelectedInstallment] = useState(null);
   const [selectedStudent, setSelectedStudent] = useState(null);
 
-  const fetchTutorFollowups = async () => {
+  const fetchTutorFollowups = async (monthKey = selectedMonthKey) => {
     try {
-      const res = await paymentApi.getTutorPaymentFollowups();
+      const params = monthKey === 'all'
+        ? { month: 'all' }
+        : {
+            year: Number(monthKey.split('-')[0]),
+            month: Number(monthKey.split('-')[1])
+          };
+      const res = await paymentApi.getTutorPaymentFollowups(params);
       if (res.data.success) {
         setData(res.data.data);
       }
@@ -42,12 +52,12 @@ export default function TutorPaymentFollowupPage() {
   };
 
   useEffect(() => {
-    fetchTutorFollowups();
-  }, []);
+    fetchTutorFollowups(selectedMonthKey);
+  }, [selectedMonthKey]);
 
   const handleManualRefresh = () => {
     setRefreshing(true);
-    fetchTutorFollowups();
+    fetchTutorFollowups(selectedMonthKey);
   };
 
   const handleOpenRecordPayment = (inst) => {
@@ -80,7 +90,12 @@ export default function TutorPaymentFollowupPage() {
 
   const pendingList = data?.pendingInstallments || data?.overdueInstallments || [];
   const pendingTxns = data?.pendingTransactions || [];
-  const reminderHistory = data?.reminderHistory || [];
+  const availableMonths = data?.availableMonths || [];
+  const monthlySummary = data?.monthlySummary || {};
+  const monthlyTransactions = data?.monthlyTransactions || [];
+  const selectedMonthLabel = selectedMonthKey === 'all'
+    ? 'All Months'
+    : (availableMonths.find(m => m.key === selectedMonthKey)?.label || selectedMonthKey);
 
   const filteredPending = pendingList.filter((inst) => {
     const plan = inst.feePlanId || {};
@@ -112,7 +127,21 @@ export default function TutorPaymentFollowupPage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-2.5 shrink-0">
+          <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <div className="flex items-center gap-2 bg-white border border-blue-200 rounded-xl px-3 py-1.5 shadow-xs">
+              <Calendar className="w-3.5 h-3.5 text-blue-800" />
+              <select
+                value={selectedMonthKey}
+                onChange={(e) => setSelectedMonthKey(e.target.value)}
+                className="text-xs font-bold text-slate-800 bg-transparent focus:outline-none cursor-pointer"
+              >
+                {availableMonths.map((m) => (
+                  <option key={m.key} value={m.key}>{m.label}</option>
+                ))}
+                <option value="all">All Months</option>
+              </select>
+            </div>
+
             <button
               onClick={handleManualRefresh}
               disabled={refreshing}
@@ -125,8 +154,21 @@ export default function TutorPaymentFollowupPage() {
         </div>
       </div>
 
-      {/* 2. Pending Metrics Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      {/* 2. Monthly Collection & Pending Metrics Cards */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="bg-white rounded-2xl p-5 border border-emerald-200 shadow-2xs space-y-1.5">
+          <div className="flex items-center justify-between text-emerald-700 text-xs font-semibold">
+            <span>Verified Collection ({selectedMonthLabel})</span>
+            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+          </div>
+          <div className="text-2xl font-black font-mono text-emerald-700">
+            ₹{(monthlySummary.verifiedCollected || 0).toLocaleString()}
+          </div>
+          <p className="text-[10px] text-slate-500">
+            {monthlySummary.verifiedCount || 0} verified txn(s) • {monthlySummary.paidStudentsCount || 0} student(s) paid
+          </p>
+        </div>
+
         <div className="bg-white rounded-2xl p-5 border border-amber-100 shadow-2xs space-y-1.5">
           <div className="flex items-center justify-between text-amber-700 text-xs font-semibold">
             <span>Pending Installments</span>
@@ -135,7 +177,9 @@ export default function TutorPaymentFollowupPage() {
           <div className="text-2xl font-black font-mono text-amber-700">
             {pendingList.length}
           </div>
-          <p className="text-[10px] text-slate-400">Awaiting student payment completion</p>
+          <p className="text-[10px] text-slate-400">
+            {monthlySummary.pendingInstallmentsCount || 0} due in {selectedMonthLabel} (₹{(monthlySummary.pendingAmount || 0).toLocaleString()})
+          </p>
         </div>
 
         <div className="bg-white rounded-2xl p-5 border border-amber-100 shadow-2xs space-y-1.5">
@@ -144,20 +188,22 @@ export default function TutorPaymentFollowupPage() {
             <Clock className="w-4 h-4 text-amber-600" />
           </div>
           <div className="text-2xl font-black font-mono text-amber-700">
-            {pendingTxns.length}
+            {monthlySummary.pendingVerificationCount ?? pendingTxns.length}
           </div>
-          <p className="text-[10px] text-slate-400">Submitted payments under review</p>
+          <p className="text-[10px] text-slate-400">
+            ₹{(monthlySummary.pendingVerificationAmount || 0).toLocaleString()} awaiting admin approval
+          </p>
         </div>
 
-        <div className="bg-white rounded-2xl p-5 border border-slate-200 shadow-2xs space-y-1.5">
-          <div className="flex items-center justify-between text-blue-800 text-xs font-semibold">
-            <span>Automated Reminders Sent</span>
-            <Send className="w-4 h-4 text-blue-800" />
+        <div className="bg-white rounded-2xl p-5 border border-rose-100 shadow-2xs space-y-1.5">
+          <div className="flex items-center justify-between text-rose-700 text-xs font-semibold">
+            <span>Rejected Payments</span>
+            <ShieldAlert className="w-4 h-4 text-rose-600" />
           </div>
-          <div className="text-2xl font-black font-mono text-purple-900">
-            {reminderHistory.length}
+          <div className="text-2xl font-black font-mono text-rose-700">
+            {monthlySummary.rejectedCount || 0}
           </div>
-          <p className="text-[10px] text-slate-400">Delivered to mock email sink</p>
+          <p className="text-[10px] text-slate-400">In {selectedMonthLabel}</p>
         </div>
       </div>
 
@@ -265,11 +311,80 @@ export default function TutorPaymentFollowupPage() {
         </div>
       </div>
 
-      {/* 4. Payment Submission Modal for Tutor */}
+      {/* 4. Selected Month Payment Transactions */}
+      <div className="bg-white rounded-3xl border border-slate-200 shadow-2xs overflow-hidden p-6 space-y-4">
+        <div className="flex items-center justify-between pb-2 border-b border-slate-100">
+          <div>
+            <h3 className="text-base font-black text-slate-900 tracking-tight">
+              Monthly Payment Transactions ({selectedMonthLabel})
+            </h3>
+            <p className="text-xs text-slate-500">
+              Verified, pending verification, and rejected payments recorded for your assigned students in {selectedMonthLabel}.
+            </p>
+          </div>
+          <span className="text-xs font-bold font-mono text-emerald-700 bg-white px-3 py-1 rounded-full border border-emerald-200">
+            {monthlyTransactions.length} Record(s)
+          </span>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 text-slate-400 font-mono uppercase text-[10px] tracking-wider bg-white">
+                <th className="py-2.5 px-3">Student</th>
+                <th className="py-2.5 px-3">Course</th>
+                <th className="py-2.5 px-3">Payment Date</th>
+                <th className="py-2.5 px-3">Mode</th>
+                <th className="py-2.5 px-3">Amount</th>
+                <th className="py-2.5 px-3">Verification Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {monthlyTransactions.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="py-8 text-center text-slate-400 font-medium">
+                    No payment transactions recorded for {selectedMonthLabel}.
+                  </td>
+                </tr>
+              ) : (
+                monthlyTransactions.map((txn) => (
+                  <tr key={txn._id} className="hover:bg-white transition">
+                    <td className="py-3 px-3">
+                      <div className="font-bold text-slate-900">{txn.studentName}</div>
+                      <div className="text-[11px] font-mono text-slate-400">{txn.studentCode}</div>
+                    </td>
+                    <td className="py-3 px-3 font-semibold text-slate-800">{txn.programName}</td>
+                    <td className="py-3 px-3 font-mono text-slate-700">
+                      {new Date(txn.paymentDate || txn.createdAt).toLocaleDateString()}
+                    </td>
+                    <td className="py-3 px-3 font-mono text-slate-600">{txn.paymentMode || 'UPI'}</td>
+                    <td className="py-3 px-3 font-mono font-black text-emerald-700">
+                      ₹{(Number(txn.amount) || 0).toLocaleString()}
+                    </td>
+                    <td className="py-3 px-3">
+                      <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${
+                        txn.status === 'Verified'
+                          ? 'bg-white text-emerald-700 border-emerald-200'
+                          : txn.status === 'Rejected'
+                          ? 'bg-white text-rose-700 border-rose-200'
+                          : 'bg-white text-amber-700 border-amber-200'
+                      }`}>
+                        {txn.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      {/* 5. Payment Submission Modal for Tutor */}
       <RecordPaymentModal
         isOpen={recordModalOpen}
         onClose={() => setRecordModalOpen(false)}
-        onSuccess={fetchTutorFollowups}
+        onSuccess={() => fetchTutorFollowups(selectedMonthKey)}
         installment={selectedInstallment}
         student={selectedStudent}
         category={selectedInstallment?.category || 'Courses'}

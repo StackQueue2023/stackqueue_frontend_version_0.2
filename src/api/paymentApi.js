@@ -26,7 +26,7 @@ const paymentApi = {
   configureFeePlan: (data) => api.post('/payments/configure-plan', data),
 
   // ── Tutor Payment Follow-ups ───────────────────────────────────────────────
-  getTutorPaymentFollowups: () => api.get('/payments/tutor/assigned-followups'),
+  getTutorPaymentFollowups: (params = {}) => api.get('/payments/tutor/assigned-followups', { params }),
 
   // ── Student My Payments Dashboard ──────────────────────────────────────────
   getStudentMyPayments: () => api.get('/payments/student/my-payments'),
